@@ -2,6 +2,7 @@ import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome import pins
 from esphome.components import light
+from esphome.components.esp32 import include_builtin_idf_component
 from esphome.const import CONF_OUTPUT_ID, CONF_PIN
 
 DEPENDENCIES = ["esp32"]
@@ -44,4 +45,7 @@ async def to_code(config):
     cg.add(var.set_num_segments(config[CONF_NUM_SEGMENTS]))
     cg.add(var.set_refresh_interval_ms(config[CONF_REFRESH_INTERVAL].total_milliseconds))
     cg.add(var.set_inverted(config[CONF_INVERTED]))
+    # ESPHome only builds explicitly requested IDF components (same as esp32_rmt_led_strip).
+    include_builtin_idf_component("esp_driver_rmt")
+    include_builtin_idf_component("esp_driver_gpio")
     cg.add_library("hue-digital-strip", None, f"{HUE_STRIP_LIB_REPO}#{HUE_STRIP_LIB_REF}")
