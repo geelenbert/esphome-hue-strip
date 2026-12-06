@@ -1,0 +1,19 @@
+# CI compile test against this checkout (type: local).
+esphome:
+  name: hue-ci
+esp32:
+  board: esp32-c6-devkitc-1
+  framework:
+    type: esp-idf
+external_components:
+  - source:
+      type: local
+      path: ../components
+logger:
+light:
+  - platform: hue_digital_strip
+    name: "Hue OmniGlow"
+    pin: GPIO2
+    profile: hue-omniglow
+    num_segments: 24
+    gamma_correct: 1.0
