@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: MIT
+// Whole-strip Hue light output for ESPHome (phase 1, EXPERIMENTAL, UNTESTED).
+// All colour math and protocol encoding live in hue-digital-strip.
+#pragma once
+
+#include <memory>
+#include <string>
+
+#include "esphome/components/light/light_output.h"
+#include "esphome/core/component.h"
+#include "hue_strip/esp32_rmt_transport.h"
+#include "hue_strip/strip.h"
+
+namespace esphome {
+namespace hue_digital_strip {
+
+class HueLightOutput : public light::LightOutput, public Component {
+ public:
+  void set_pin(int pin) { pin_ = pin; }
+  void set_profile(const std::string &id) { profile_id_ = id; }
+  void set_color_profile(const std::string &id) { color_profile_id_ = id; }
+  void set_num_segments(uint16_t n) { units_ = n; }
+  void set_refresh_interval_ms(uint32_t ms) { refresh_ms_ = ms; }
+  void set_inverted(bool inv) { inverted_ = inv; }
+
+  void setup() override;
+  void loop() override;
+  float get_setup_priority() const override { return setup_priority::HARDWARE; }
+  light::LightTraits get_traits() override;
+  void write_state(light::LightState *state) override;
+  void dump_config() override;
+
+ protected:
+  int pin_{-1};
+  std::string profile_id_;
+  std::string color_profile_id_;
+  uint16_t units_{0};
+  uint32_t refresh_ms_{20};
+  bool inverted_{false};
+  uint32_t last_show_ms_{0};
+  bool ready_{false};
+  std::unique_ptr<hue_strip::RawPixel[]> pixels_;
+  std::unique_ptr<uint8_t[]> frame_;
+  std::unique_ptr<hue_strip::Esp32RmtTransport> transport_;
+  std::unique_ptr<hue_strip::HueStrip> strip_;
+};
+
+}  // namespace hue_digital_strip
+}  // namespace esphome

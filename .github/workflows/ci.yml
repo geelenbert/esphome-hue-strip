@@ -1,0 +1,17 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        example: [examples/omniglow.yaml]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install esphome
+      - name: Use this checkout as the external component
+        run: sed -i 's#url: https://github.com/geelenbert/esphome-hue-strip#url: file://'"$PWD"'#' ${{ matrix.example }} || true
+      - run: esphome config ${{ matrix.example }}
+      - run: esphome compile ${{ matrix.example }}

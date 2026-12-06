@@ -1,0 +1,27 @@
+# EXPERIMENTAL / UNTESTED example. Never connect the output in parallel with an
+# original Hue controller. Use a 5 V level shifter on the DATA line.
+esphome:
+  name: hue-omniglow
+
+esp32:
+  board: esp32-c6-devkitc-1
+  framework:
+    type: esp-idf
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/geelenbert/esphome-hue-strip
+      ref: main   # pin to a tag once released
+
+logger:
+
+light:
+  - platform: hue_digital_strip
+    name: "Hue OmniGlow"
+    pin: GPIO2
+    profile: hue-omniglow
+    color_profile: generic-rgbcct-experimental   # NOT Hue colours yet
+    num_segments: 24          # 3 m strip = 24 x 12.5 cm
+    gamma_correct: 1.0        # the shared colour engine applies the curve
+    default_transition_length: 0s

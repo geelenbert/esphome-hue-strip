@@ -1,0 +1,22 @@
+# EXPERIMENTAL / UNTESTED: two independent outputs with different profiles.
+esphome:
+  name: hue-multi
+esp32:
+  board: esp32-s3-devkitc-1
+  framework:
+    type: esp-idf
+external_components:
+  - source: { type: git, url: https://github.com/geelenbert/esphome-hue-strip, ref: main }
+light:
+  - platform: hue_digital_strip
+    name: "OmniGlow"
+    pin: GPIO16
+    profile: hue-omniglow
+    num_segments: 24
+    gamma_correct: 1.0
+  - platform: hue_digital_strip
+    name: "Flux"
+    pin: GPIO17
+    profile: hue-flux            # placeholder profile: Flux not yet captured
+    num_segments: 40
+    gamma_correct: 1.0
