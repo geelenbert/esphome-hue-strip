@@ -10,3 +10,4 @@ jobs:
       - run: pip install esphome
       - run: esphome config tests/ci_local.yaml
       - run: esphome compile tests/ci_local.yaml
+      - run: esphome compile tests/ci_esp32_4strips.yaml

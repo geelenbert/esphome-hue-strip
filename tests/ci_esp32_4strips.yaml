@@ -1,0 +1,17 @@
+# CI compile test: classic ESP32 with four strips (layout of a Gledopto GL-C-017WL-D).
+esphome:
+  name: hue-ci-4
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+external_components:
+  - source:
+      type: local
+      path: ../components
+logger:
+light:
+  - { platform: hue_digital_strip, name: "Strip 1", pin: GPIO16, profile: hue-omniglow, num_segments: 9, gamma_correct: 1.0, rmt_symbols: 128 }
+  - { platform: hue_digital_strip, name: "Strip 2", pin: GPIO12, profile: hue-omniglow, num_segments: 9, gamma_correct: 1.0, rmt_symbols: 128 }
+  - { platform: hue_digital_strip, name: "Strip 3", pin: GPIO4, profile: hue-omniglow, num_segments: 9, gamma_correct: 1.0, rmt_symbols: 128 }
+  - { platform: hue_digital_strip, name: "Strip 4", pin: GPIO2, profile: hue-omniglow, num_segments: 19, gamma_correct: 1.0, rmt_symbols: 128 }

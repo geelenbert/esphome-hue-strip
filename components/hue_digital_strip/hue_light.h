@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Whole-strip Hue light output for ESPHome (phase 1, EXPERIMENTAL, UNTESTED).
+// Whole-strip Hue light output for ESPHome (EXPERIMENTAL, not yet run on hardware).
 // All colour math and protocol encoding live in hue-digital-strip.
 #pragma once
 
@@ -22,6 +22,8 @@ class HueLightOutput : public light::LightOutput, public Component {
   void set_num_segments(uint16_t n) { units_ = n; }
   void set_refresh_interval_ms(uint32_t ms) { refresh_ms_ = ms; }
   void set_inverted(bool inv) { inverted_ = inv; }
+  void set_mired_range(uint16_t lo, uint16_t hi) { min_mireds_ = lo; max_mireds_ = hi; }
+  void set_rmt_symbols(uint16_t n) { rmt_symbols_ = n; }
 
   void setup() override;
   void loop() override;
@@ -37,6 +39,9 @@ class HueLightOutput : public light::LightOutput, public Component {
   uint16_t units_{0};
   uint32_t refresh_ms_{20};
   bool inverted_{false};
+  uint16_t min_mireds_{153};
+  uint16_t max_mireds_{500};
+  uint16_t rmt_symbols_{0};
   uint32_t last_show_ms_{0};
   bool ready_{false};
   std::unique_ptr<hue_strip::RawPixel[]> pixels_;
