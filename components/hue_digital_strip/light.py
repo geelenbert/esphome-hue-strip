@@ -9,7 +9,7 @@ DEPENDENCIES = ["esp32"]
 
 # Pinned shared library (single source of protocol logic and profiles).
 HUE_STRIP_LIB_REPO = "https://github.com/geelenbert/hue-digital-strip.git"
-HUE_STRIP_LIB_REF = "main"  # TODO: pin to a release tag once one is tagged
+HUE_STRIP_LIB_REF = "787d6bb3c92c2f1b07d5dffeb023757548f41cc1"  # pinned library commit (bump together with profile updates)
 
 CONF_PROFILE = "profile"
 CONF_COLOR_PROFILE = "color_profile"
