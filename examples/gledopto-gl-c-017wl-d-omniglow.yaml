@@ -6,8 +6,10 @@
 #
 # Hardware notes
 # - Output GPIOs 16 / 12 / 4 / 2 are taken from the manufacturer's manual listing
-#   ("V GND GPIO16 GPIO12 GPIO4 GPIO2"). Some reseller listings say GPIO1 instead of
-#   GPIO12 — check the silkscreen of your board before wiring.
+#   ("V GND GPIO16 GPIO12 GPIO4 GPIO2"); GPIO16 verified on hardware.
+# - GPIO18 switches the supply to ALL strip outputs (high = on). Without it the strips
+#   get no power. Verified 2026-12-10 (Shelly: 0 W with GPIO18 low, full output with
+#   GPIO18 high; GPIO12 has no effect on the strip power).
 # - All outputs carry the controller's supply voltage: use the strips' own supply
 #   voltage (OmniGlow: check the label of the Hue power supply) and never connect a
 #   strip to the Hue controller and this board at the same time.
@@ -48,6 +50,13 @@ wifi:
     ssid: "${name} Backup"
 
 captive_portal:
+
+switch:
+  - platform: gpio
+    id: led_power
+    name: "LED power"
+    pin: GPIO18
+    restore_mode: ALWAYS_ON
 
 light:
   # gamma_correct: 1.0 is required: the Hue dimming curve is applied by the colour table.
