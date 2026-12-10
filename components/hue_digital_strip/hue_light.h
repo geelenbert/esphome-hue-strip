@@ -5,6 +5,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "esphome/components/light/light_output.h"
 #include "esphome/core/component.h"
@@ -24,6 +25,7 @@ class HueLightOutput : public light::LightOutput, public Component {
   void set_inverted(bool inv) { inverted_ = inv; }
   void set_mired_range(uint16_t lo, uint16_t hi) { min_mireds_ = lo; max_mireds_ = hi; }
   void set_rmt_symbols(uint16_t n) { rmt_symbols_ = n; }
+  void set_tail(const std::vector<uint8_t> &tail) { tail_ = tail; }
 
   void setup() override;
   void loop() override;
@@ -42,6 +44,9 @@ class HueLightOutput : public light::LightOutput, public Component {
   uint16_t min_mireds_{153};
   uint16_t max_mireds_{500};
   uint16_t rmt_symbols_{0};
+  std::vector<uint8_t> tail_;
+  hue_strip::ProtocolProfile protocol_copy_{};
+  hue_strip::StripProfile strip_copy_{};
   uint32_t last_show_ms_{0};
   bool ready_{false};
   std::unique_ptr<hue_strip::RawPixel[]> pixels_;

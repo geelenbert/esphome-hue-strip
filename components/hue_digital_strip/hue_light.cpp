@@ -16,6 +16,15 @@ void HueLightOutput::setup() {
     this->mark_failed();
     return;
   }
+  if (!tail_.empty()) {
+    // Controller-specific tail: private copies of the protocol and strip profile.
+    protocol_copy_ = *profile->protocol;
+    protocol_copy_.tail = tail_.data();
+    protocol_copy_.tail_len = static_cast<uint8_t>(tail_.size());
+    strip_copy_ = *profile;
+    strip_copy_.protocol = &protocol_copy_;
+    profile = &strip_copy_;
+  }
   const size_t frame_len = hue_strip::frame_size(*profile->protocol, units_);
   if (frame_len == 0) {
     ESP_LOGE(TAG, "Unsupported number of segments %u", units_);
@@ -93,6 +102,7 @@ void HueLightOutput::dump_config() {
   ESP_LOGCONFIG(TAG, "  Pin: GPIO%d%s", pin_, inverted_ ? " (inverted)" : "");
   ESP_LOGCONFIG(TAG, "  Profile: %s, colour profile: %s", profile_id_.c_str(), color_profile_id_.c_str());
   ESP_LOGCONFIG(TAG, "  Segments: %u, refresh: %u ms, mired %u-%u", units_, refresh_ms_, min_mireds_, max_mireds_);
+  if (!tail_.empty()) ESP_LOGCONFIG(TAG, "  Tail override: %u bytes", static_cast<unsigned>(tail_.size()));
 }
 
 }  // namespace hue_digital_strip

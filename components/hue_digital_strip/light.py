@@ -19,6 +19,18 @@ CONF_INVERTED = "inverted"
 CONF_MIN_MIREDS = "min_mireds"
 CONF_MAX_MIREDS = "max_mireds"
 CONF_RMT_SYMBOLS = "rmt_symbols"
+CONF_TAIL = "tail"
+
+
+def _hex_bytes(value):
+    value = cv.string_strict(value).replace(" ", "")
+    try:
+        data = bytes.fromhex(value)
+    except ValueError as exc:
+        raise cv.Invalid("tail must be hex bytes, e.g. '034d34dd7408'") from exc
+    if not 1 <= len(data) <= 16:
+        raise cv.Invalid("tail must be 1-16 bytes")
+    return list(data)
 
 hue_ns = cg.esphome_ns.namespace("hue_digital_strip")
 HueLightOutput = hue_ns.class_("HueLightOutput", light.LightOutput, cg.Component)
@@ -40,6 +52,9 @@ CONFIG_SCHEMA = light.RGB_LIGHT_SCHEMA.extend(
         # RMT memory per channel (symbols). 0 = chip minimum. Several strips on one ESP32
         # without DMA: give each channel more memory (e.g. 128 for 4 strips on an ESP32).
         cv.Optional(CONF_RMT_SYMBOLS, default=0): cv.int_range(min=0, max=1024),
+        # The 6-byte frame tail is controller-specific (OmniGlow controller A:
+        # 0375d77bec08, Flux controller B: 034d34dd7408). Default: the protocol profile's.
+        cv.Optional(CONF_TAIL): _hex_bytes,
     }
 ).extend(cv.COMPONENT_SCHEMA)
 
@@ -56,6 +71,8 @@ async def to_code(config):
     cg.add(var.set_inverted(config[CONF_INVERTED]))
     cg.add(var.set_mired_range(config[CONF_MIN_MIREDS], config[CONF_MAX_MIREDS]))
     cg.add(var.set_rmt_symbols(config[CONF_RMT_SYMBOLS]))
+    if CONF_TAIL in config:
+        cg.add(var.set_tail(config[CONF_TAIL]))
     # ESPHome only builds explicitly requested IDF components (same as esp32_rmt_led_strip).
     include_builtin_idf_component("esp_driver_rmt")
     include_builtin_idf_component("esp_driver_gpio")
