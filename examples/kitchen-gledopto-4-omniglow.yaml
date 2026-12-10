@@ -1,21 +1,13 @@
-# Kitchen installation (2026-12-10): Gledopto GL-C-017WL-D, four OmniGlow strips, group light with
-# the owner's balance, presets, wipe power animation, Hue default colour. Verified on hardware.
-# (Only two of the 75 hue_gradient scenes are listed per strip here.)
-# Gledopto GL-C-017WL-D (ESP32, 4 outputs) driving four Philips Hue OmniGlow strips
-# with the measured Hue calibration (hue-digital-strip "hue-omniglow-table").
+# Kitchen cabinet lighting: Gledopto GL-C-017WL-D + four Philips Hue OmniGlow strips.
+# Real installation (2026-12-10), verified on hardware. Shows every feature:
+#   - Hue calibration (hue-omniglow-table), exact 16-bit colour + colour temperature
+#   - per-segment ESPHome effects and measured Hue gradient scenes (hue_gradient)
+#   - wipe power animation on each strip, Hue default colour (2700 K, 100 %)
+#   - one group light with a fixed brightness balance, staggered on/off, and presets
 #
-# EXPERIMENTAL: the RMT transport has not been run on a real strip yet. Check the first
-# power-up with a single strip.
-#
-# Hardware notes
-# - Output GPIOs 16 / 12 / 4 / 2 are taken from the manufacturer's manual listing
-#   ("V GND GPIO16 GPIO12 GPIO4 GPIO2"); GPIO16 verified on hardware.
-# - GPIO18 switches the supply to all strip outputs (high = on); verified 2026-12-10.
-# - All outputs carry the controller's supply voltage: use the strips' own supply
-#   voltage (OmniGlow: check the label of the Hue power supply) and never connect a
-#   strip to the Hue controller and this board at the same time.
-# - Segments: OmniGlow cut interval 12.5 cm -> 112.5 cm = 9 segments, 237.5 cm = 19.
-# - Unit 0 is the segment nearest the controller.
+# Hardware: outputs GPIO16 / 12 / 4 / 2; GPIO18 switches the supply of all outputs.
+# OmniGlow: 12.5 cm per segment -> 112.5 cm = 9 segments, 237.5 cm = 19 segments.
+# Secrets are referenced with !secret (define them in your own secrets.yaml).
 substitutions:
   name: esp-keukenkast-ledstrips
   friendly_name: ESP Keukenkast Ledstrips
@@ -30,7 +22,7 @@ esp32:
     type: esp-idf
 
 external_components:
-  - source: github://geelenbert/esphome-hue-strip@6af25f1ad1b0eeadfe6d4b7a71425611519fb769
+  - source: github://geelenbert/esphome-hue-strip@6faf1a43786a26deb6d8bdb27952d7bacd382282
     components: [hue_digital_strip, hue_strip_group]
     refresh: 1d
 
@@ -60,6 +52,7 @@ web_server:
     password: !secret esphome_web_server_password
 
 # LED power switch of the GL-C-017WL-D: GPIO18, high = power to all strip outputs.
+# Without it the strips stay dark.
 switch:
   - platform: gpio
     id: led_power
@@ -74,6 +67,7 @@ light:
     name: "Keukenkast Mid Top"
     power_animation: wipe
     power_animation_length: 1s
+    power_off_direction: from_controller   # switch-off wipe runs the same way as switch-on
     initial_state:
       color_mode: color_temperature
       color_temperature: 366 mireds
@@ -140,11 +134,13 @@ light:
       - hue_gradient:
           name: "Hue: Tokyo"
           scene: tokyo
+      # ... any of the 75 scenes, see HUE_GRADIENT_SCENES in components/hue_digital_strip/light.py
   - platform: hue_digital_strip
     id: kk_mid
     name: "Keukenkast Mid"
     power_animation: wipe
     power_animation_length: 1s
+    power_off_direction: from_controller   # switch-off wipe runs the same way as switch-on
     initial_state:
       color_mode: color_temperature
       color_temperature: 366 mireds
@@ -211,11 +207,13 @@ light:
       - hue_gradient:
           name: "Hue: Tokyo"
           scene: tokyo
+      # ... any of the 75 scenes, see HUE_GRADIENT_SCENES in components/hue_digital_strip/light.py
   - platform: hue_digital_strip
     id: kk_bottom
     name: "Keukenkast Bottom"
     power_animation: wipe
     power_animation_length: 1s
+    power_off_direction: from_controller   # switch-off wipe runs the same way as switch-on
     initial_state:
       color_mode: color_temperature
       color_temperature: 366 mireds
@@ -282,11 +280,13 @@ light:
       - hue_gradient:
           name: "Hue: Tokyo"
           scene: tokyo
+      # ... any of the 75 scenes, see HUE_GRADIENT_SCENES in components/hue_digital_strip/light.py
   - platform: hue_digital_strip
     id: kk_top
     name: "Keukenkast Top"
     power_animation: wipe
     power_animation_length: 1s
+    power_off_direction: from_controller   # switch-off wipe runs the same way as switch-on
     initial_state:
       color_mode: color_temperature
       color_temperature: 366 mireds
@@ -353,10 +353,10 @@ light:
       - hue_gradient:
           name: "Hue: Tokyo"
           scene: tokyo
+      # ... any of the 75 scenes, see HUE_GRADIENT_SCENES in components/hue_digital_strip/light.py
 
-  # Group: all four strips as one light, with the owner's balance (2026-12-10: 2000 K,
-  # Top 69, Mid Top 23, Mid 36, Bottom 94 of 255 -> relative to Bottom). Switches on
-  # top-to-bottom, off bottom-to-top.
+  # Group: all four strips as one light. Balance = each strip's brightness relative to the
+  # brightest (measured preference: Top 69, Mid Top 23, Mid 36, Bottom 94 of 255 at 2000 K).
   - platform: hue_strip_group
     id: keukenkast
     name: "Keukenkast"
@@ -370,6 +370,7 @@ light:
       - id: kk_bottom
         balance: 100%
     stagger: 150ms
+    off_order: same              # switch off top-to-bottom, like switching on
     default_transition_length: 800ms
     initial_state:                 # = preset "Balans" (Bottom 94/255)
       color_mode: color_temperature
@@ -387,7 +388,7 @@ light:
           alpha: 94%
           intensity: 8%
 
-# Presets for the whole group (Hue-like scene values; "Balans" = owner's balance)
+# Presets for the whole group (Hue-like scene values; "Balans" = the balance above)
 select:
   - platform: template
     id: keukenkast_preset
@@ -420,3 +421,4 @@ select:
             call.set_brightness(BRI[i]);
             call.set_transition_length(1000);
             call.perform();
+

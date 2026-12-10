@@ -1,0 +1,38 @@
+# Minimal: one Hue strip on an ESP32 output (5 V level-shifted DATA, common ground).
+esphome:
+  name: hue-strip
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf                  # required (RMT driver)
+
+external_components:
+  - source: github://geelenbert/esphome-hue-strip@main   # pin a commit for reproducible builds
+    components: [hue_digital_strip]
+
+logger:
+api:
+ota:
+  - platform: esphome
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+light:
+  - platform: hue_digital_strip
+    name: "Lightstrip"
+    pin: GPIO16
+    profile: hue-flux              # or hue-omniglow
+    num_segments: 18               # 3 m Flux / 16.6 cm
+    gamma_correct: 1.0             # required: the Hue dimming curve comes from the table
+    default_transition_length: 400ms
+    initial_state:                 # Hue default colour
+      color_mode: color_temperature
+      color_temperature: 366 mireds
+      brightness: 100%
+    effects:
+      - addressable_rainbow:
+      - hue_gradient:
+          name: "Hue: Blossom"
+          scene: blossom
