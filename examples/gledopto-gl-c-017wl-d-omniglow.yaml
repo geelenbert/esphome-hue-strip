@@ -62,6 +62,13 @@ light:
   # gamma_correct: 1.0 is required: the Hue dimming curve is applied by the colour table.
   - platform: hue_digital_strip
     name: "OmniGlow 1"
+    effects:
+      - pulse:
+      - flicker:
+      - addressable_rainbow:
+      - addressable_color_wipe:
+      - addressable_twinkle:
+      - addressable_fireworks:
     pin: GPIO16
     profile: hue-omniglow
     num_segments: 9          # 112.5 cm

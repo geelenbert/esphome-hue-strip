@@ -20,3 +20,10 @@ hue-strip-research sniffer on the DATA line to the strip.
   Keep frames short until the transport is fixed.
 
 Test tools: hue-strip-research `tools/test_esphome_output.py`, `tools/check_output.py`.
+
+## 2026-12-10 — addressable mode on the Gledopto
+
+Component commit 2877ca5 (AddressableLight). Sniffer on output 1 (9 segments):
+`addressable_rainbow` and `addressable_color_wipe` give 9 distinct, moving segment
+colours (power 8.5–13.7 W); with the effect stopped and a uniform red the frame is
+exactly `64848, 188, 0, 517, 0` on every segment (the exact 16-bit table path).
