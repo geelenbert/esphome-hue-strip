@@ -24,6 +24,7 @@ CONF_RMT_SYMBOLS = "rmt_symbols"
 CONF_TAIL = "tail"
 CONF_POWER_ANIMATION = "power_animation"
 CONF_POWER_ANIMATION_LENGTH = "power_animation_length"
+CONF_POWER_OFF_DIRECTION = "power_off_direction"
 
 
 def _hex_bytes(value):
@@ -79,6 +80,9 @@ CONFIG_SCHEMA = light.ADDRESSABLE_LIGHT_SCHEMA.extend(
         # the other from the controller end (and retracts them when switched off).
         cv.Optional(CONF_POWER_ANIMATION, default="none"): cv.one_of("none", "wipe", lower=True),
         cv.Optional(CONF_POWER_ANIMATION_LENGTH, default="1s"): cv.positive_time_period_milliseconds,
+        # Switch-off wipe: "from_end" = segments go dark from the far end back to the
+        # controller (default); "from_controller" = from the controller towards the far end.
+        cv.Optional(CONF_POWER_OFF_DIRECTION, default="from_end"): cv.one_of("from_end", "from_controller", lower=True),
     }
 ).extend(cv.COMPONENT_SCHEMA)
 
@@ -99,6 +103,7 @@ async def to_code(config):
         cg.add(var.set_tail(config[CONF_TAIL]))
     if config[CONF_POWER_ANIMATION] == "wipe":
         cg.add(var.set_power_animation(config[CONF_POWER_ANIMATION_LENGTH].total_milliseconds))
+        cg.add(var.set_power_off_from_controller(config[CONF_POWER_OFF_DIRECTION] == "from_controller"))
     # ESPHome only builds explicitly requested IDF components (same as esp32_rmt_led_strip).
     include_builtin_idf_component("esp_driver_rmt")
     include_builtin_idf_component("esp_driver_gpio")

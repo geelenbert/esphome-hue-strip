@@ -151,8 +151,8 @@ void HueLightOutput::render_animation_() {
   const float w = 3.0f;  // soft edge, in segments
   for (int k = 0; k < n; k++) {
     // on : a front moves from the controller (k = 0) to the far end, lighting segments;
-    // off: a front moves from the far end back to the controller, darkening segments.
-    const int pos = anim_on_ ? k : (n - 1 - k);
+    // off: a front darkens segments, from the far end back (default) or from the controller.
+    const int pos = (anim_on_ || off_from_controller_) ? k : (n - 1 - k);
     float lv = (p * (n + w) - pos) / w;
     lv = lv < 0 ? 0 : (lv > 1 ? 1 : lv);
     const float level = anim_on_ ? lv : 1.0f - lv;

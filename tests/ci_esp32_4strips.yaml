@@ -21,6 +21,7 @@ light:
     rmt_symbols: 128
     power_animation: wipe
     power_animation_length: 1s
+    power_off_direction: from_controller
     initial_state:
       color_mode: color_temperature
       color_temperature: 366 mireds
@@ -63,4 +64,5 @@ light:
       - id: strip4
         balance: 100%
     stagger: 150ms
+    off_order: same
     default_transition_length: 800ms

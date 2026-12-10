@@ -45,7 +45,7 @@ void HueStripGroup::on_light_remote_values_update() {
   const size_t n = members_.size();
   for (size_t i = 0; i < n; i++) {
     // stagger only when switching on/off; colour/brightness changes go to all at once
-    const size_t order = on ? i : (n - 1 - i);
+    const size_t order = (on || off_same_order_) ? i : (n - 1 - i);
     const uint32_t delay = (switching && stagger_ms_ > 0) ? order * stagger_ms_ : 0;
     if (delay == 0) {
       forward_(i, v, tl);

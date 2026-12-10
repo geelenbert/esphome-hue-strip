@@ -19,6 +19,7 @@ class HueStripGroup : public light::LightOutput, public Component, public light:
  public:
   void add_member(light::LightState *member, float balance) { members_.push_back({member, balance}); }
   void set_stagger_ms(uint32_t ms) { stagger_ms_ = ms; }
+  void set_off_same_order(bool v) { off_same_order_ = v; }
   void set_mired_range(uint16_t lo, uint16_t hi) { min_mireds_ = lo; max_mireds_ = hi; }
 
   light::LightTraits get_traits() override;
@@ -39,6 +40,7 @@ class HueStripGroup : public light::LightOutput, public Component, public light:
   light::LightState *state_{nullptr};
   std::vector<Member> members_;
   uint32_t stagger_ms_{0};
+  bool off_same_order_{false};
   uint16_t min_mireds_{153};
   uint16_t max_mireds_{500};
   bool last_on_{false};

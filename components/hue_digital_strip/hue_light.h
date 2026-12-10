@@ -35,6 +35,7 @@ class HueLightOutput : public light::AddressableLight {
   void set_rmt_symbols(uint16_t n) { rmt_symbols_ = n; }
   void set_tail(const std::vector<uint8_t> &tail) { tail_ = tail; }
   void set_power_animation(uint32_t length_ms) { anim_len_ms_ = length_ms; }
+  void set_power_off_from_controller(bool v) { off_from_controller_ = v; }
   // Records the colour the light state itself wrote, to tell it apart from pixels set by
   // partitions, groups or external sources.
   void update_state(light::LightState *state) override;
@@ -94,6 +95,7 @@ class HueLightOutput : public light::AddressableLight {
   uint32_t anim_start_ms_{0};
   bool anim_active_{false};
   bool anim_on_{false};
+  bool off_from_controller_{false};
   bool was_on_{false};
   hue_strip::ColorRequest anim_req_{};
   void render_animation_();
