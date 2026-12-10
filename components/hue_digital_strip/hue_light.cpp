@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "hue_light.h"
 
+#include "hue_strip/table_engine.h"
+
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
@@ -11,6 +13,31 @@ namespace esphome {
 namespace hue_digital_strip {
 
 static const char *const TAG = "hue_digital_strip";
+
+std::vector<HueLightOutput *> HueLightOutput::instances_;
+
+HueLightOutput *HueLightOutput::find(light::AddressableLight *light) {
+  for (auto *o : instances_)
+    if (static_cast<light::AddressableLight *>(o) == light) return o;
+  return nullptr;
+}
+
+void HueGradientEffect::start() {
+  out_ = HueLightOutput::find(this->get_addressable_());
+  if (out_ == nullptr) {
+    ESP_LOGW(TAG, "hue_gradient '%s' only works on hue_digital_strip lights", scene_);
+    return;
+  }
+  const hue_strip::ColorProfile *cp = out_->color_profile();
+  const hue_strip::GradientScene *sc = cp != nullptr ? hue_strip::find_gradient_scene(*cp, scene_) : nullptr;
+  if (sc == nullptr) ESP_LOGW(TAG, "No measured gradient scene '%s' for this strip type", scene_);
+  out_->set_gradient(sc);
+}
+
+void HueGradientEffect::stop() {
+  if (out_ != nullptr) out_->set_gradient(nullptr);
+  AddressableLightEffect::stop();
+}
 
 void HueLightOutput::setup() {
   const hue_strip::StripProfile *profile = hue_strip::find_strip_profile(profile_id_.c_str());
@@ -53,6 +80,7 @@ void HueLightOutput::setup() {
     return;
   }
   this->accessor_ = &accessor_obj_;
+  instances_.push_back(this);
   last_req_ = hue_strip::ColorRequest::Raw(hue_strip::RawPixel{});
   if (!build_(true)) {
     this->mark_failed();
@@ -106,6 +134,18 @@ light::LightTraits HueLightOutput::get_traits() {
 
 void HueLightOutput::write_state(light::LightState *state) {
   if (!ready_) return;
+  if (gradient_ != nullptr && this->is_effect_active() && strip_copy_.color != nullptr &&
+      strip_copy_.color->gradients != nullptr) {
+    // Measured Hue gradient scene, exact 16-bit path.
+    const auto &v = state->current_values;
+    const float bri = v.is_on() ? v.get_brightness() * v.get_state() : 0.0f;
+    const auto *engine = static_cast<const hue_strip::HueTableEngine *>(strip_copy_.color->engine);
+    engine->renderGradient(*strip_copy_.color->gradients, *gradient_, bri, pixels_.get(), units_);
+    strip_->show();
+    last_show_ms_ = millis();
+    this->mark_shown_();
+    return;
+  }
   // Per-segment path when an effect runs or the pixels differ (partitions, external sources).
   bool uniform = !this->is_effect_active();
   if (uniform) {

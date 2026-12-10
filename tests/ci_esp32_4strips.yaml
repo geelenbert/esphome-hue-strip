@@ -30,6 +30,12 @@ light:
       - addressable_twinkle:
       - addressable_fireworks:
       - addressable_flicker:
+      - hue_gradient:
+          name: "Blossom"
+          scene: blossom
+      - hue_gradient:
+          name: "Tokyo"
+          scene: tokyo
   - platform: partition
     name: "Strip 4 first half"
     segments:

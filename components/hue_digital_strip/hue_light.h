@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "esphome/components/light/addressable_light.h"
+#include "esphome/components/light/addressable_light_effect.h"
 #include "esphome/components/light/transformers.h"
 #include "esphome/core/component.h"
 #include "esphome/core/helpers.h"
@@ -35,6 +36,11 @@ class HueLightOutput : public light::AddressableLight {
   void set_tail(const std::vector<uint8_t> &tail) { tail_ = tail; }
   // Test/diagnostics: rebuild transport and strip with other line parameters at runtime
   // (polarity, bit timing, unit count <= the configured num_segments, refresh period).
+  // Measured Hue gradient scene to render (nullptr = none); used by HueGradientEffect.
+  void set_gradient(const hue_strip::GradientScene *scene) { gradient_ = scene; }
+  const hue_strip::ColorProfile *color_profile() const { return strip_copy_.color; }
+  // The HueLightOutput behind an addressable light, or nullptr if it is another light type.
+  static HueLightOutput *find(light::AddressableLight *light);
   bool reconfigure(bool inverted, uint32_t slot_ns, uint32_t t0h_ns, uint32_t t1h_ns, uint16_t units,
                    uint32_t refresh_ms);
 
@@ -76,6 +82,22 @@ class HueLightOutput : public light::AddressableLight {
   std::unique_ptr<hue_strip::HueStrip> strip_;
   light::CorrectedBufferColorAccessor accessor_obj_{nullptr, nullptr, {0, 1, 2}, &this->correction_};
   bool per_pixel_{false};
+  const hue_strip::GradientScene *gradient_{nullptr};
+  static std::vector<HueLightOutput *> instances_;
+};
+
+// Renders a measured Hue gradient scene (exact 16-bit path, scaled by the light brightness).
+class HueGradientEffect : public light::AddressableLightEffect {
+ public:
+  explicit HueGradientEffect(const char *name) : AddressableLightEffect(name) {}
+  void set_scene(const char *scene) { scene_ = scene; }
+  void start() override;
+  void stop() override;
+  void apply(light::AddressableLight &it, const Color &current_color) override { it.schedule_show(); }
+
+ protected:
+  const char *scene_{""};
+  HueLightOutput *out_{nullptr};
 };
 
 }  // namespace hue_digital_strip

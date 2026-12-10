@@ -3,13 +3,15 @@ import esphome.config_validation as cv
 from esphome import pins
 from esphome.components import light
 from esphome.components.esp32 import include_builtin_idf_component
-from esphome.const import CONF_OUTPUT_ID, CONF_PIN
+from esphome.components.light.effects import register_addressable_effect
+from esphome.components.light.types import AddressableLightEffect
+from esphome.const import CONF_NAME, CONF_OUTPUT_ID, CONF_PIN
 
 DEPENDENCIES = ["esp32"]
 
 # Pinned shared library (single source of protocol logic and profiles).
 HUE_STRIP_LIB_REPO = "https://github.com/geelenbert/hue-digital-strip.git"
-HUE_STRIP_LIB_REF = "787d6bb3c92c2f1b07d5dffeb023757548f41cc1"  # pinned library commit (bump together with profile updates)
+HUE_STRIP_LIB_REF = "253736744321c0ef70595c2914db2778c9c6af89"  # pinned library commit (bump together with profile updates)
 
 CONF_PROFILE = "profile"
 CONF_COLOR_PROFILE = "color_profile"
@@ -34,6 +36,22 @@ def _hex_bytes(value):
 
 hue_ns = cg.esphome_ns.namespace("hue_digital_strip")
 HueLightOutput = hue_ns.class_("HueLightOutput", light.AddressableLight)
+HueGradientEffect = hue_ns.class_("HueGradientEffect", AddressableLightEffect)
+CONF_SCENE = "scene"
+# Hue gradient scenes measured on genuine controllers (hue-digital-strip GradientSet, 75 per type).
+HUE_GRADIENT_SCENES = ["amber_bloom", "artic_aurora", "autumn_gold", "beginnings", "blood moon", "blossom", "blue_lagoon", "blue_planet", "cancun", "chinatown", "city_of_love", "colour_burst", "crocus", "crystalline", "disturbia", "emerald_flutter", "emerald_isle", "fairfax", "festive_fun", "first_light", "forest_adventure", "frosty_dawn", "galaxy", "glitz_and_glam", "golden_pond", "golden_star", "hal", "honolulu", "horizon", "ibiza", "lake_mist", "lake_placid", "lily", "lovebirds", "magneto", "memento", "miami", "midsummer_sun", "midwinter", "moonlight", "motown", "mountain_breeze", "narcissa", "nebula", "ocean_dawn", "orange_fields", "osaka", "painted_sky", "palm_beach", "precious", "promise", "resplendent", "rio", "rosy_sparkle", "ruby_romance", "runy_glow", "savanna_sunset", "scarlet_dream", "silent_night", "smitten", "soho", "spring_blossom", "spring_lake", "starlight", "sunday_morning", "sundown", "sunflare", "tokyo", "tropical_twilight", "tyrell", "under_the_tree", "valley_dawn", "vapor_wave", "winter_beauty", "winter_mountain"]
+
+
+@register_addressable_effect(
+    "hue_gradient",
+    HueGradientEffect,
+    "Hue gradient",
+    {cv.Required(CONF_SCENE): cv.one_of(*HUE_GRADIENT_SCENES, lower=True)},
+)
+async def hue_gradient_effect_to_code(config, effect_id):
+    var = cg.new_Pvariable(effect_id, config[CONF_NAME])
+    cg.add(var.set_scene(config[CONF_SCENE]))
+    return var
 
 CONFIG_SCHEMA = light.ADDRESSABLE_LIGHT_SCHEMA.extend(
     {
