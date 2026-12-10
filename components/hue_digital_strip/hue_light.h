@@ -26,6 +26,10 @@ class HueLightOutput : public light::LightOutput, public Component {
   void set_mired_range(uint16_t lo, uint16_t hi) { min_mireds_ = lo; max_mireds_ = hi; }
   void set_rmt_symbols(uint16_t n) { rmt_symbols_ = n; }
   void set_tail(const std::vector<uint8_t> &tail) { tail_ = tail; }
+  // Test/diagnostics: rebuild transport and strip with other line parameters at runtime
+  // (polarity, bit timing, unit count <= the configured num_segments, refresh period).
+  bool reconfigure(bool inverted, uint32_t slot_ns, uint32_t t0h_ns, uint32_t t1h_ns, uint16_t units,
+                   uint32_t refresh_ms);
 
   void setup() override;
   void loop() override;
@@ -47,6 +51,10 @@ class HueLightOutput : public light::LightOutput, public Component {
   std::vector<uint8_t> tail_;
   hue_strip::ProtocolProfile protocol_copy_{};
   hue_strip::StripProfile strip_copy_{};
+  hue_strip::ColorRequest last_req_{};
+  uint16_t max_units_{0};
+  size_t frame_cap_{0};
+  bool build_(bool log_errors);
   uint32_t last_show_ms_{0};
   bool ready_{false};
   std::unique_ptr<hue_strip::RawPixel[]> pixels_;

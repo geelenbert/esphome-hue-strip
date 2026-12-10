@@ -16,44 +16,73 @@ void HueLightOutput::setup() {
     this->mark_failed();
     return;
   }
+  // Private copies so tail and timing can be overridden per output.
+  protocol_copy_ = *profile->protocol;
   if (!tail_.empty()) {
-    // Controller-specific tail: private copies of the protocol and strip profile.
-    protocol_copy_ = *profile->protocol;
     protocol_copy_.tail = tail_.data();
     protocol_copy_.tail_len = static_cast<uint8_t>(tail_.size());
-    strip_copy_ = *profile;
-    strip_copy_.protocol = &protocol_copy_;
-    profile = &strip_copy_;
   }
-  const size_t frame_len = hue_strip::frame_size(*profile->protocol, units_);
-  if (frame_len == 0) {
-    ESP_LOGE(TAG, "Unsupported number of segments %u", units_);
-    this->mark_failed();
-    return;
-  }
-  // Allocated once at setup; no allocation while rendering.
-  pixels_.reset(new hue_strip::RawPixel[units_]);
-  frame_.reset(new uint8_t[frame_len]);
-  hue_strip::Esp32RmtTransport::Config cfg{static_cast<gpio_num_t>(pin_)};
-  cfg.invert_out = inverted_;
-  if (rmt_symbols_ > 0) cfg.mem_block_symbols = rmt_symbols_;
-  transport_.reset(new hue_strip::Esp32RmtTransport(cfg));
-  strip_.reset(new hue_strip::HueStrip(*profile, *transport_, units_, pixels_.get(), frame_.get(), frame_len));
+  strip_copy_ = *profile;
+  strip_copy_.protocol = &protocol_copy_;
   const hue_strip::ColorProfile *cp =
       color_profile_id_.empty() ? profile->color : hue_strip::find_color_profile(color_profile_id_.c_str());
-  if (cp != nullptr) color_profile_id_ = cp->id;
   if (cp == nullptr) {
     ESP_LOGE(TAG, "Unknown colour profile '%s'", color_profile_id_.c_str());
     this->mark_failed();
     return;
   }
-  strip_->setColorEngine(cp->engine);
-  if (!strip_->begin()) {
-    ESP_LOGE(TAG, "Transport init failed on GPIO%d", pin_);
+  color_profile_id_ = cp->id;
+  strip_copy_.color = cp;
+  max_units_ = units_;
+  frame_cap_ = hue_strip::frame_size(protocol_copy_, max_units_);
+  if (frame_cap_ == 0) {
+    ESP_LOGE(TAG, "Unsupported number of segments %u", units_);
+    this->mark_failed();
+    return;
+  }
+  // Allocated once at setup; no allocation while rendering.
+  pixels_.reset(new hue_strip::RawPixel[max_units_]);
+  frame_.reset(new uint8_t[frame_cap_]);
+  last_req_ = hue_strip::ColorRequest::Raw(hue_strip::RawPixel{});
+  if (!build_(true)) {
     this->mark_failed();
     return;
   }
   ready_ = true;
+}
+
+bool HueLightOutput::build_(bool log_errors) {
+  strip_.reset();
+  transport_.reset();
+  hue_strip::Esp32RmtTransport::Config cfg{static_cast<gpio_num_t>(pin_)};
+  cfg.invert_out = inverted_;
+  if (rmt_symbols_ > 0) cfg.mem_block_symbols = rmt_symbols_;
+  transport_.reset(new hue_strip::Esp32RmtTransport(cfg));
+  strip_.reset(new hue_strip::HueStrip(strip_copy_, *transport_, units_, pixels_.get(), frame_.get(), frame_cap_));
+  strip_->setColorEngine(strip_copy_.color->engine);
+  if (!strip_->begin()) {
+    if (log_errors) ESP_LOGE(TAG, "Transport init failed on GPIO%d", pin_);
+    return false;
+  }
+  for (size_t i = 0; i < strip_->size(); i++) strip_->setColor(i, last_req_);
+  return true;
+}
+
+bool HueLightOutput::reconfigure(bool inverted, uint32_t slot_ns, uint32_t t0h_ns, uint32_t t1h_ns, uint16_t units,
+                                 uint32_t refresh_ms) {
+  if (!ready_) return false;
+  if (units == 0 || units > max_units_ || !(t0h_ns < t1h_ns && t1h_ns < slot_ns)) return false;
+  inverted_ = inverted;
+  protocol_copy_.timing.slot_ns = slot_ns;
+  protocol_copy_.timing.t0h_ns = t0h_ns;
+  protocol_copy_.timing.t1h_ns = t1h_ns;
+  units_ = units;
+  refresh_ms_ = refresh_ms;
+  const bool ok = build_(true);
+  ESP_LOGI(TAG, "reconfigure GPIO%d: inverted=%d slot=%u t0h=%u t1h=%u units=%u refresh=%u ms -> %s", pin_, inverted ? 1 : 0,
+           (unsigned) slot_ns, (unsigned) t0h_ns, (unsigned) t1h_ns, (unsigned) units, (unsigned) refresh_ms,
+           ok ? "ok" : "FAILED");
+  return ok;
 }
 
 light::LightTraits HueLightOutput::get_traits() {
@@ -82,6 +111,7 @@ void HueLightOutput::write_state(light::LightState *state) {
                                        static_cast<uint16_t>(v.get_blue() * 65535.0f),
                                        v.get_brightness() * v.get_state());
   }
+  last_req_ = req;
   bool ok = true;
   for (size_t i = 0; i < strip_->size(); i++) ok = strip_->setColor(i, req) && ok;
   if (!ok) ESP_LOGW(TAG, "Colour profile '%s' does not support the requested mode", color_profile_id_.c_str());
