@@ -86,7 +86,7 @@ may keep building an older version.
 
 ## How the colours are made
 
-See [hue-strip-research / docs/colour-model.md](https://github.com/geelenbert/hue-strip-research/blob/research/s1-analysis/docs/colour-model.md):
+See [hue-strip-research / docs/colour-model.md](https://github.com/geelenbert/hue-strip-research/blob/main/docs/colour-model.md):
 the measured tables, dimming curves, brightness clamp, colour temperature and
 gradients, with figures.
 
