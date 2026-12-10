@@ -22,6 +22,8 @@ CONF_MIN_MIREDS = "min_mireds"
 CONF_MAX_MIREDS = "max_mireds"
 CONF_RMT_SYMBOLS = "rmt_symbols"
 CONF_TAIL = "tail"
+CONF_POWER_ANIMATION = "power_animation"
+CONF_POWER_ANIMATION_LENGTH = "power_animation_length"
 
 
 def _hex_bytes(value):
@@ -73,6 +75,10 @@ CONFIG_SCHEMA = light.ADDRESSABLE_LIGHT_SCHEMA.extend(
         # The 6-byte frame tail is controller-specific (OmniGlow controller A:
         # 0375d77bec08, Flux controller B: 034d34dd7408). Default: the protocol profile's.
         cv.Optional(CONF_TAIL): _hex_bytes,
+        # Animation when the light is switched on/off: "wipe" lights the segments one after
+        # the other from the controller end (and retracts them when switched off).
+        cv.Optional(CONF_POWER_ANIMATION, default="none"): cv.one_of("none", "wipe", lower=True),
+        cv.Optional(CONF_POWER_ANIMATION_LENGTH, default="1s"): cv.positive_time_period_milliseconds,
     }
 ).extend(cv.COMPONENT_SCHEMA)
 
@@ -91,6 +97,8 @@ async def to_code(config):
     cg.add(var.set_rmt_symbols(config[CONF_RMT_SYMBOLS]))
     if CONF_TAIL in config:
         cg.add(var.set_tail(config[CONF_TAIL]))
+    if config[CONF_POWER_ANIMATION] == "wipe":
+        cg.add(var.set_power_animation(config[CONF_POWER_ANIMATION_LENGTH].total_milliseconds))
     # ESPHome only builds explicitly requested IDF components (same as esp32_rmt_led_strip).
     include_builtin_idf_component("esp_driver_rmt")
     include_builtin_idf_component("esp_driver_gpio")

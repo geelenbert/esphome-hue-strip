@@ -11,7 +11,20 @@ external_components:
       path: ../components
 logger:
 light:
-  - { platform: hue_digital_strip, name: "Strip 1", pin: GPIO16, profile: hue-omniglow, num_segments: 9, gamma_correct: 1.0, rmt_symbols: 128 }
+  - platform: hue_digital_strip
+    id: strip1
+    name: "Strip 1"
+    pin: GPIO16
+    profile: hue-omniglow
+    num_segments: 9
+    gamma_correct: 1.0
+    rmt_symbols: 128
+    power_animation: wipe
+    power_animation_length: 1s
+    initial_state:
+      color_mode: color_temperature
+      color_temperature: 366 mireds
+      brightness: 100%
   - { platform: hue_digital_strip, name: "Strip 2", pin: GPIO12, profile: hue-omniglow, num_segments: 9, gamma_correct: 1.0, rmt_symbols: 128 }
   - { platform: hue_digital_strip, name: "Strip 3", pin: GPIO4, profile: hue-omniglow, num_segments: 9, gamma_correct: 1.0, rmt_symbols: 128 }
   - platform: hue_digital_strip
@@ -42,3 +55,12 @@ light:
       - id: strip4
         from: 0
         to: 9
+  - platform: hue_strip_group
+    name: "All strips"
+    members:
+      - id: strip1
+        balance: 73%
+      - id: strip4
+        balance: 100%
+    stagger: 150ms
+    default_transition_length: 800ms

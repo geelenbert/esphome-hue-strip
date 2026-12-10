@@ -132,6 +132,42 @@ light::LightTraits HueLightOutput::get_traits() {
   return traits;
 }
 
+void HueLightOutput::update_state(light::LightState *state) {
+  light::AddressableLight::update_state(state);
+  if (!this->is_effect_active() && this->size() > 0) {
+    own_raw_ = (*this)[0].get_raw();
+    own_raw_valid_ = true;
+  }
+}
+
+void HueLightOutput::render_animation_() {
+  const uint32_t now = millis();
+  float p = anim_len_ms_ > 0 ? static_cast<float>(now - anim_start_ms_) / anim_len_ms_ : 1.0f;
+  if (p >= 1.0f) {
+    p = 1.0f;
+    anim_active_ = false;
+  }
+  const int n = static_cast<int>(units_);
+  const float w = 3.0f;  // soft edge, in segments
+  for (int k = 0; k < n; k++) {
+    // on : a front moves from the controller (k = 0) to the far end, lighting segments;
+    // off: a front moves from the far end back to the controller, darkening segments.
+    const int pos = anim_on_ ? k : (n - 1 - k);
+    float lv = (p * (n + w) - pos) / w;
+    lv = lv < 0 ? 0 : (lv > 1 ? 1 : lv);
+    const float level = anim_on_ ? lv : 1.0f - lv;
+    hue_strip::ColorRequest r = anim_req_;
+    if (level <= 0.0f) {
+      r = hue_strip::ColorRequest::Raw(hue_strip::RawPixel{});
+    } else {
+      r.brightness = anim_req_.brightness * level;
+    }
+    strip_->setColor(static_cast<size_t>(k), r);
+  }
+  strip_->show();
+  last_show_ms_ = now;
+}
+
 void HueLightOutput::write_state(light::LightState *state) {
   if (!ready_) return;
   if (gradient_ != nullptr && this->is_effect_active() && strip_copy_.color != nullptr &&
@@ -146,12 +182,10 @@ void HueLightOutput::write_state(light::LightState *state) {
     this->mark_shown_();
     return;
   }
-  // Per-segment path when an effect runs or the pixels differ (partitions, external sources).
-  bool uniform = !this->is_effect_active();
-  if (uniform) {
-    const Color c0 = (*this)[0].get_raw();
-    for (int32_t i = 1; i < this->size() && uniform; i++) uniform = (*this)[i].get_raw() == c0;
-  }
+  // Exact path only when the pixels hold what this light's own state wrote; otherwise the
+  // pixels came from an effect, a partition, a group or an external source.
+  bool uniform = !this->is_effect_active() && own_raw_valid_;
+  for (int32_t i = 0; i < this->size() && uniform; i++) uniform = (*this)[i].get_raw() == own_raw_;
   per_pixel_ = !uniform;
   if (per_pixel_) {
     for (int32_t i = 0; i < this->size(); i++) {
@@ -186,6 +220,42 @@ void HueLightOutput::write_state(light::LightState *state) {
                                        static_cast<uint16_t>(v.get_blue() * 65535.0f),
                                        v.get_brightness() * v.get_state());
   }
+  // Power animation, triggered by the TARGET state (remote values): on -> segments light up
+  // one after another from the controller end; off -> they go dark from the far end back.
+  // During the animation the light's own fade is not shown (use a transition <= the animation).
+  const bool on_now = v.is_on() && v.get_state() > 0.0f;
+  const bool on_target = state->remote_values.is_on();
+  if (anim_len_ms_ > 0) {
+    if (on_now && req.mode != hue_strip::ColorMode::kRaw && !(anim_active_ && !anim_on_)) {
+      anim_req_ = req;  // latest colour while on (used by the off animation)
+      if (on_target) {
+        const auto &t = state->remote_values;
+        anim_req_.brightness = t.get_brightness();  // animate to the target brightness
+      }
+    }
+    if (on_target != was_on_) {
+      anim_on_ = on_target;
+      anim_active_ = true;
+      anim_start_ms_ = millis();
+      if (on_target && req.mode == hue_strip::ColorMode::kRaw) {
+        // switched on from off: current values are still dark, take colour from the target
+        const auto &t = state->remote_values;
+        if (t.get_color_mode() & light::ColorCapability::COLOR_TEMPERATURE) {
+          anim_req_ = hue_strip::ColorRequest::Mired(static_cast<uint16_t>(t.get_color_temperature() + 0.5f), t.get_brightness());
+        } else {
+          anim_req_ = hue_strip::ColorRequest::RGB(static_cast<uint16_t>(t.get_red() * 65535.0f),
+                                                   static_cast<uint16_t>(t.get_green() * 65535.0f),
+                                                   static_cast<uint16_t>(t.get_blue() * 65535.0f), t.get_brightness());
+        }
+      }
+    }
+    was_on_ = on_target;
+  }
+  if (anim_active_) {
+    render_animation_();
+    this->mark_shown_();
+    return;
+  }
   last_req_ = req;
   bool ok = true;
   for (size_t i = 0; i < strip_->size(); i++) ok = strip_->setColor(i, req) && ok;
@@ -196,6 +266,10 @@ void HueLightOutput::write_state(light::LightState *state) {
 }
 
 void HueLightOutput::loop() {
+  if (ready_ && anim_active_) {
+    render_animation_();
+    return;
+  }
   // The original controller refreshes continuously (~50 frames/s observed).
   if (ready_ && millis() - last_show_ms_ >= refresh_ms_) {
     strip_->show();

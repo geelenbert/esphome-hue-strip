@@ -34,6 +34,10 @@ class HueLightOutput : public light::AddressableLight {
   void set_mired_range(uint16_t lo, uint16_t hi) { min_mireds_ = lo; max_mireds_ = hi; }
   void set_rmt_symbols(uint16_t n) { rmt_symbols_ = n; }
   void set_tail(const std::vector<uint8_t> &tail) { tail_ = tail; }
+  void set_power_animation(uint32_t length_ms) { anim_len_ms_ = length_ms; }
+  // Records the colour the light state itself wrote, to tell it apart from pixels set by
+  // partitions, groups or external sources.
+  void update_state(light::LightState *state) override;
   // Test/diagnostics: rebuild transport and strip with other line parameters at runtime
   // (polarity, bit timing, unit count <= the configured num_segments, refresh period).
   // Measured Hue gradient scene to render (nullptr = none); used by HueGradientEffect.
@@ -83,6 +87,16 @@ class HueLightOutput : public light::AddressableLight {
   light::CorrectedBufferColorAccessor accessor_obj_{nullptr, nullptr, {0, 1, 2}, &this->correction_};
   bool per_pixel_{false};
   const hue_strip::GradientScene *gradient_{nullptr};
+  Color own_raw_{};
+  bool own_raw_valid_{false};
+  // power on/off animation ("wipe")
+  uint32_t anim_len_ms_{0};
+  uint32_t anim_start_ms_{0};
+  bool anim_active_{false};
+  bool anim_on_{false};
+  bool was_on_{false};
+  hue_strip::ColorRequest anim_req_{};
+  void render_animation_();
   static std::vector<HueLightOutput *> instances_;
 };
 
