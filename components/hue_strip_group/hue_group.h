@@ -26,6 +26,7 @@ class HueStripGroup : public light::LightOutput, public Component, public light:
   void write_state(light::LightState *state) override {}
   void on_light_remote_values_update() override;
   void dump_config() override;
+  void loop() override;
   float get_setup_priority() const override { return setup_priority::DATA; }
 
  protected:
@@ -41,6 +42,8 @@ class HueStripGroup : public light::LightOutput, public Component, public light:
   uint16_t min_mireds_{153};
   uint16_t max_mireds_{500};
   bool last_on_{false};
+  bool running_{false};   // forward only once the main loop runs (members fully set up)
+  bool pending_{false};
 };
 
 }  // namespace hue_strip_group

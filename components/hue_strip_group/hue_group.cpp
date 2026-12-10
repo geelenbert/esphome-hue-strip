@@ -21,8 +21,22 @@ void HueStripGroup::setup_state(light::LightState *state) {
   state->add_remote_values_listener(this);
 }
 
+void HueStripGroup::loop() {
+  if (!running_) {
+    running_ = true;
+    if (pending_) {
+      pending_ = false;
+      this->on_light_remote_values_update();
+    }
+  }
+}
+
 void HueStripGroup::on_light_remote_values_update() {
   if (state_ == nullptr) return;
+  if (!running_) {
+    pending_ = true;  // boot: members are not set up yet
+    return;
+  }
   const light::LightColorValues v = state_->remote_values;  // target state
   const uint32_t tl = state_->get_default_transition_length();
   const bool on = v.is_on();
