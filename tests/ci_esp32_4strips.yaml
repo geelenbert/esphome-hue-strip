@@ -14,4 +14,25 @@ light:
   - { platform: hue_digital_strip, name: "Strip 1", pin: GPIO16, profile: hue-omniglow, num_segments: 9, gamma_correct: 1.0, rmt_symbols: 128 }
   - { platform: hue_digital_strip, name: "Strip 2", pin: GPIO12, profile: hue-omniglow, num_segments: 9, gamma_correct: 1.0, rmt_symbols: 128 }
   - { platform: hue_digital_strip, name: "Strip 3", pin: GPIO4, profile: hue-omniglow, num_segments: 9, gamma_correct: 1.0, rmt_symbols: 128 }
-  - { platform: hue_digital_strip, name: "Strip 4", pin: GPIO2, profile: hue-omniglow, num_segments: 19, gamma_correct: 1.0, rmt_symbols: 128 }
+  - platform: hue_digital_strip
+    id: strip4
+    name: "Strip 4"
+    pin: GPIO2
+    profile: hue-omniglow
+    num_segments: 19
+    gamma_correct: 1.0
+    rmt_symbols: 128
+    effects:
+      - pulse:
+      - addressable_rainbow:
+      - addressable_color_wipe:
+      - addressable_scan:
+      - addressable_twinkle:
+      - addressable_fireworks:
+      - addressable_flicker:
+  - platform: partition
+    name: "Strip 4 first half"
+    segments:
+      - id: strip4
+        from: 0
+        to: 9

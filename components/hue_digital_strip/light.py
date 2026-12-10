@@ -33,9 +33,9 @@ def _hex_bytes(value):
     return list(data)
 
 hue_ns = cg.esphome_ns.namespace("hue_digital_strip")
-HueLightOutput = hue_ns.class_("HueLightOutput", light.LightOutput, cg.Component)
+HueLightOutput = hue_ns.class_("HueLightOutput", light.AddressableLight)
 
-CONFIG_SCHEMA = light.RGB_LIGHT_SCHEMA.extend(
+CONFIG_SCHEMA = light.ADDRESSABLE_LIGHT_SCHEMA.extend(
     {
         cv.GenerateID(CONF_OUTPUT_ID): cv.declare_id(HueLightOutput),
         cv.Required(CONF_PIN): pins.internal_gpio_output_pin_number,
@@ -61,8 +61,8 @@ CONFIG_SCHEMA = light.RGB_LIGHT_SCHEMA.extend(
 
 async def to_code(config):
     var = cg.new_Pvariable(config[CONF_OUTPUT_ID])
-    await cg.register_component(var, config)
     await light.register_light(var, config)
+    await cg.register_component(var, config)
     cg.add(var.set_pin(config[CONF_PIN]))
     cg.add(var.set_profile(config[CONF_PROFILE]))
     cg.add(var.set_color_profile(config[CONF_COLOR_PROFILE]))

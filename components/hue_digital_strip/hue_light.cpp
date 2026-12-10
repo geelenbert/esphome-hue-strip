@@ -2,7 +2,10 @@
 #include "hue_light.h"
 
 #include "esphome/core/hal.h"
+#include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
+
+#include <algorithm>
 
 namespace esphome {
 namespace hue_digital_strip {
@@ -43,6 +46,13 @@ void HueLightOutput::setup() {
   // Allocated once at setup; no allocation while rendering.
   pixels_.reset(new hue_strip::RawPixel[max_units_]);
   frame_.reset(new uint8_t[frame_cap_]);
+  RAMAllocator<uint8_t> allocator(RAMAllocator<uint8_t>::ALLOC_INTERNAL);
+  if (!accessor_obj_.allocate(allocator, max_units_)) {
+    ESP_LOGE(TAG, "Pixel buffer allocation failed");
+    this->mark_failed();
+    return;
+  }
+  this->accessor_ = &accessor_obj_;
   last_req_ = hue_strip::ColorRequest::Raw(hue_strip::RawPixel{});
   if (!build_(true)) {
     this->mark_failed();
@@ -96,6 +106,31 @@ light::LightTraits HueLightOutput::get_traits() {
 
 void HueLightOutput::write_state(light::LightState *state) {
   if (!ready_) return;
+  // Per-segment path when an effect runs or the pixels differ (partitions, external sources).
+  bool uniform = !this->is_effect_active();
+  if (uniform) {
+    const Color c0 = (*this)[0].get_raw();
+    for (int32_t i = 1; i < this->size() && uniform; i++) uniform = (*this)[i].get_raw() == c0;
+  }
+  per_pixel_ = !uniform;
+  if (per_pixel_) {
+    for (int32_t i = 0; i < this->size(); i++) {
+      const Color c = (*this)[i].get_raw();  // colour-corrected: includes the light brightness
+      const uint8_t m = std::max(c.r, std::max(c.g, c.b));
+      hue_strip::ColorRequest r;
+      if (m == 0) {
+        r = hue_strip::ColorRequest::Raw(hue_strip::RawPixel{});
+      } else {
+        r = hue_strip::ColorRequest::RGB(static_cast<uint16_t>(c.r * 65535u / m), static_cast<uint16_t>(c.g * 65535u / m),
+                                         static_cast<uint16_t>(c.b * 65535u / m), m / 255.0f);
+      }
+      strip_->setColor(static_cast<size_t>(i), r);
+    }
+    strip_->show();
+    last_show_ms_ = millis();
+    this->mark_shown_();
+    return;
+  }
   const auto &v = state->current_values;
   hue_strip::ColorRequest req;
   if (!v.is_on() || v.get_state() <= 0.0f) {
@@ -117,6 +152,7 @@ void HueLightOutput::write_state(light::LightState *state) {
   if (!ok) ESP_LOGW(TAG, "Colour profile '%s' does not support the requested mode", color_profile_id_.c_str());
   strip_->show();
   last_show_ms_ = millis();
+  this->mark_shown_();
 }
 
 void HueLightOutput::loop() {

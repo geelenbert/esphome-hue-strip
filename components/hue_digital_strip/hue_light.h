@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: MIT
-// Whole-strip Hue light output for ESPHome (EXPERIMENTAL, not yet run on hardware).
+// Hue light output for ESPHome (EXPERIMENTAL). Addressable: one ESPHome pixel per strip
+// segment, so addressable effects, partitions and external pixel sources work.
+//   - whole strip one colour, no effect: exact path from the light state (16-bit,
+//     RGB or colour temperature through the measured Hue calibration table);
+//   - otherwise (effects, partitions): per segment, the 8-bit RGB pixel is converted to
+//     xy + brightness and mapped through the same table.
 // All colour math and protocol encoding live in hue-digital-strip.
 #pragma once
 
@@ -7,15 +12,17 @@
 #include <string>
 #include <vector>
 
-#include "esphome/components/light/light_output.h"
+#include "esphome/components/light/addressable_light.h"
+#include "esphome/components/light/transformers.h"
 #include "esphome/core/component.h"
+#include "esphome/core/helpers.h"
 #include "hue_strip/esp32_rmt_transport.h"
 #include "hue_strip/strip.h"
 
 namespace esphome {
 namespace hue_digital_strip {
 
-class HueLightOutput : public light::LightOutput, public Component {
+class HueLightOutput : public light::AddressableLight {
  public:
   void set_pin(int pin) { pin_ = pin; }
   void set_profile(const std::string &id) { profile_id_ = id; }
@@ -37,6 +44,12 @@ class HueLightOutput : public light::LightOutput, public Component {
   light::LightTraits get_traits() override;
   void write_state(light::LightState *state) override;
   void dump_config() override;
+  int32_t size() const override { return units_; }
+  void clear_effect_data() override { accessor_obj_.clear_effect_data(max_units_); }
+  // Whole-strip transitions run on the light values (exact path), not on 8-bit pixels.
+  std::unique_ptr<light::LightTransformer> create_default_transition() override {
+    return make_unique<light::LightTransitionTransformer>();
+  }
 
  protected:
   int pin_{-1};
@@ -61,6 +74,8 @@ class HueLightOutput : public light::LightOutput, public Component {
   std::unique_ptr<uint8_t[]> frame_;
   std::unique_ptr<hue_strip::Esp32RmtTransport> transport_;
   std::unique_ptr<hue_strip::HueStrip> strip_;
+  light::CorrectedBufferColorAccessor accessor_obj_{nullptr, nullptr, {0, 1, 2}, &this->correction_};
+  bool per_pixel_{false};
 };
 
 }  // namespace hue_digital_strip
