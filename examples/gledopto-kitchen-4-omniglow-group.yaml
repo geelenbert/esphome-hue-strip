@@ -1,0 +1,1296 @@
+# Created by InfraPilot (owner request 2026-12-09). Source: geelenbert/esphome-hue-strip examples.
+# Gledopto GL-C-017WL-D (ESP32, 4 outputs) driving four Philips Hue OmniGlow strips
+# with the measured Hue calibration (hue-digital-strip "hue-omniglow-table").
+#
+# EXPERIMENTAL: the RMT transport has not been run on a real strip yet. Check the first
+# power-up with a single strip.
+#
+# Hardware notes
+# - Output GPIOs 16 / 12 / 4 / 2 are taken from the manufacturer's manual listing
+#   ("V GND GPIO16 GPIO12 GPIO4 GPIO2"); GPIO16 verified on hardware.
+# - GPIO18 switches the supply to all strip outputs (high = on); verified 2026-12-10.
+# - All outputs carry the controller's supply voltage: use the strips' own supply
+#   voltage (OmniGlow: check the label of the Hue power supply) and never connect a
+#   strip to the Hue controller and this board at the same time.
+# - Segments: OmniGlow cut interval 12.5 cm -> 112.5 cm = 9 segments, 237.5 cm = 19.
+# - Unit 0 is the segment nearest the controller.
+substitutions:
+  name: esp-keukenkast-ledstrips
+  friendly_name: ESP Keukenkast Ledstrips
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+external_components:
+  - source: github://geelenbert/esphome-hue-strip@6af25f1ad1b0eeadfe6d4b7a71425611519fb769
+    components: [hue_digital_strip, hue_strip_group]
+    refresh: 1d
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "${name} Backup"
+    password: !secret backup_wifi_password
+
+captive_portal:
+
+web_server:
+  port: 80
+  auth:
+    username: !secret esphome_web_server_username
+    password: !secret esphome_web_server_password
+
+# LED power switch of the GL-C-017WL-D: GPIO18, high = power to all strip outputs.
+switch:
+  - platform: gpio
+    id: led_power
+    name: "LED voeding"
+    pin: GPIO18
+    restore_mode: ALWAYS_ON
+
+light:
+  # gamma_correct: 1.0 is required: the Hue dimming curve is applied by the colour table.
+  - platform: hue_digital_strip
+    id: kk_mid_top
+    name: "Keukenkast Mid Top"
+    power_animation: wipe
+    power_animation_length: 1s
+    initial_state:
+      color_mode: color_temperature
+      color_temperature: 366 mireds
+      brightness: 100%
+    pin: GPIO12
+    profile: hue-omniglow
+    num_segments: 9          # 112.5 cm
+    gamma_correct: 1.0
+    rmt_symbols: 128
+    default_transition_length: 400ms
+    effects:
+      - pulse:
+          name: "Ademen"
+          transition_length: 2s
+          update_interval: 2s
+          min_brightness: 20%
+          max_brightness: 100%
+      - pulse:
+          name: "Snel pulseren"
+          transition_length: 0.5s
+          update_interval: 0.5s
+      - strobe:
+          name: "Stroboscoop"
+      - flicker:
+          name: "Kaars"
+          alpha: 94%
+          intensity: 8%
+      - random:
+          name: "Willekeurige kleuren"
+          transition_length: 5s
+          update_interval: 7s
+      - addressable_rainbow:
+          name: "Regenboog"
+          speed: 10
+          width: 20
+      - addressable_color_wipe:
+          name: "Kleurveeg"
+          add_led_interval: 200ms
+      - addressable_scan:
+          name: "Scanner"
+          move_interval: 120ms
+          scan_width: 2
+      - addressable_twinkle:
+          name: "Twinkel"
+          twinkle_probability: 8%
+          progress_interval: 20ms
+      - addressable_random_twinkle:
+          name: "Kleurtwinkel"
+          twinkle_probability: 8%
+          progress_interval: 40ms
+      - addressable_fireworks:
+          name: "Vuurwerk"
+          update_interval: 40ms
+          spark_probability: 15%
+          use_random_color: true
+          fade_out_rate: 100
+      - addressable_flicker:
+          name: "Haardvuur"
+          update_interval: 40ms
+          intensity: 10%
+      - hue_gradient:
+          name: "Hue: Amber Bloom"
+          scene: amber_bloom
+      - hue_gradient:
+          name: "Hue: Artic Aurora"
+          scene: artic_aurora
+      - hue_gradient:
+          name: "Hue: Autumn Gold"
+          scene: autumn_gold
+      - hue_gradient:
+          name: "Hue: Beginnings"
+          scene: beginnings
+      - hue_gradient:
+          name: "Hue: Blood Moon"
+          scene: blood moon
+      - hue_gradient:
+          name: "Hue: Blossom"
+          scene: blossom
+      - hue_gradient:
+          name: "Hue: Blue Lagoon"
+          scene: blue_lagoon
+      - hue_gradient:
+          name: "Hue: Blue Planet"
+          scene: blue_planet
+      - hue_gradient:
+          name: "Hue: Cancun"
+          scene: cancun
+      - hue_gradient:
+          name: "Hue: Chinatown"
+          scene: chinatown
+      - hue_gradient:
+          name: "Hue: City Of Love"
+          scene: city_of_love
+      - hue_gradient:
+          name: "Hue: Colour Burst"
+          scene: colour_burst
+      - hue_gradient:
+          name: "Hue: Crocus"
+          scene: crocus
+      - hue_gradient:
+          name: "Hue: Crystalline"
+          scene: crystalline
+      - hue_gradient:
+          name: "Hue: Disturbia"
+          scene: disturbia
+      - hue_gradient:
+          name: "Hue: Emerald Flutter"
+          scene: emerald_flutter
+      - hue_gradient:
+          name: "Hue: Emerald Isle"
+          scene: emerald_isle
+      - hue_gradient:
+          name: "Hue: Fairfax"
+          scene: fairfax
+      - hue_gradient:
+          name: "Hue: Festive Fun"
+          scene: festive_fun
+      - hue_gradient:
+          name: "Hue: First Light"
+          scene: first_light
+      - hue_gradient:
+          name: "Hue: Forest Adventure"
+          scene: forest_adventure
+      - hue_gradient:
+          name: "Hue: Frosty Dawn"
+          scene: frosty_dawn
+      - hue_gradient:
+          name: "Hue: Galaxy"
+          scene: galaxy
+      - hue_gradient:
+          name: "Hue: Glitz And Glam"
+          scene: glitz_and_glam
+      - hue_gradient:
+          name: "Hue: Golden Pond"
+          scene: golden_pond
+      - hue_gradient:
+          name: "Hue: Golden Star"
+          scene: golden_star
+      - hue_gradient:
+          name: "Hue: Hal"
+          scene: hal
+      - hue_gradient:
+          name: "Hue: Honolulu"
+          scene: honolulu
+      - hue_gradient:
+          name: "Hue: Horizon"
+          scene: horizon
+      - hue_gradient:
+          name: "Hue: Ibiza"
+          scene: ibiza
+      - hue_gradient:
+          name: "Hue: Lake Mist"
+          scene: lake_mist
+      - hue_gradient:
+          name: "Hue: Lake Placid"
+          scene: lake_placid
+      - hue_gradient:
+          name: "Hue: Lily"
+          scene: lily
+      - hue_gradient:
+          name: "Hue: Lovebirds"
+          scene: lovebirds
+      - hue_gradient:
+          name: "Hue: Magneto"
+          scene: magneto
+      - hue_gradient:
+          name: "Hue: Memento"
+          scene: memento
+      - hue_gradient:
+          name: "Hue: Miami"
+          scene: miami
+      - hue_gradient:
+          name: "Hue: Midsummer Sun"
+          scene: midsummer_sun
+      - hue_gradient:
+          name: "Hue: Midwinter"
+          scene: midwinter
+      - hue_gradient:
+          name: "Hue: Moonlight"
+          scene: moonlight
+      - hue_gradient:
+          name: "Hue: Motown"
+          scene: motown
+      - hue_gradient:
+          name: "Hue: Mountain Breeze"
+          scene: mountain_breeze
+      - hue_gradient:
+          name: "Hue: Narcissa"
+          scene: narcissa
+      - hue_gradient:
+          name: "Hue: Nebula"
+          scene: nebula
+      - hue_gradient:
+          name: "Hue: Ocean Dawn"
+          scene: ocean_dawn
+      - hue_gradient:
+          name: "Hue: Orange Fields"
+          scene: orange_fields
+      - hue_gradient:
+          name: "Hue: Osaka"
+          scene: osaka
+      - hue_gradient:
+          name: "Hue: Painted Sky"
+          scene: painted_sky
+      - hue_gradient:
+          name: "Hue: Palm Beach"
+          scene: palm_beach
+      - hue_gradient:
+          name: "Hue: Precious"
+          scene: precious
+      - hue_gradient:
+          name: "Hue: Promise"
+          scene: promise
+      - hue_gradient:
+          name: "Hue: Resplendent"
+          scene: resplendent
+      - hue_gradient:
+          name: "Hue: Rio"
+          scene: rio
+      - hue_gradient:
+          name: "Hue: Rosy Sparkle"
+          scene: rosy_sparkle
+      - hue_gradient:
+          name: "Hue: Ruby Romance"
+          scene: ruby_romance
+      - hue_gradient:
+          name: "Hue: Runy Glow"
+          scene: runy_glow
+      - hue_gradient:
+          name: "Hue: Savanna Sunset"
+          scene: savanna_sunset
+      - hue_gradient:
+          name: "Hue: Scarlet Dream"
+          scene: scarlet_dream
+      - hue_gradient:
+          name: "Hue: Silent Night"
+          scene: silent_night
+      - hue_gradient:
+          name: "Hue: Smitten"
+          scene: smitten
+      - hue_gradient:
+          name: "Hue: Soho"
+          scene: soho
+      - hue_gradient:
+          name: "Hue: Spring Blossom"
+          scene: spring_blossom
+      - hue_gradient:
+          name: "Hue: Spring Lake"
+          scene: spring_lake
+      - hue_gradient:
+          name: "Hue: Starlight"
+          scene: starlight
+      - hue_gradient:
+          name: "Hue: Sunday Morning"
+          scene: sunday_morning
+      - hue_gradient:
+          name: "Hue: Sundown"
+          scene: sundown
+      - hue_gradient:
+          name: "Hue: Sunflare"
+          scene: sunflare
+      - hue_gradient:
+          name: "Hue: Tokyo"
+          scene: tokyo
+      - hue_gradient:
+          name: "Hue: Tropical Twilight"
+          scene: tropical_twilight
+      - hue_gradient:
+          name: "Hue: Tyrell"
+          scene: tyrell
+      - hue_gradient:
+          name: "Hue: Under The Tree"
+          scene: under_the_tree
+      - hue_gradient:
+          name: "Hue: Valley Dawn"
+          scene: valley_dawn
+      - hue_gradient:
+          name: "Hue: Vapor Wave"
+          scene: vapor_wave
+      - hue_gradient:
+          name: "Hue: Winter Beauty"
+          scene: winter_beauty
+      - hue_gradient:
+          name: "Hue: Winter Mountain"
+          scene: winter_mountain
+  - platform: hue_digital_strip
+    id: kk_mid
+    name: "Keukenkast Mid"
+    power_animation: wipe
+    power_animation_length: 1s
+    initial_state:
+      color_mode: color_temperature
+      color_temperature: 366 mireds
+      brightness: 100%
+    pin: GPIO4
+    profile: hue-omniglow
+    num_segments: 9          # 112.5 cm
+    gamma_correct: 1.0
+    rmt_symbols: 128
+    default_transition_length: 400ms
+    effects:
+      - pulse:
+          name: "Ademen"
+          transition_length: 2s
+          update_interval: 2s
+          min_brightness: 20%
+          max_brightness: 100%
+      - pulse:
+          name: "Snel pulseren"
+          transition_length: 0.5s
+          update_interval: 0.5s
+      - strobe:
+          name: "Stroboscoop"
+      - flicker:
+          name: "Kaars"
+          alpha: 94%
+          intensity: 8%
+      - random:
+          name: "Willekeurige kleuren"
+          transition_length: 5s
+          update_interval: 7s
+      - addressable_rainbow:
+          name: "Regenboog"
+          speed: 10
+          width: 20
+      - addressable_color_wipe:
+          name: "Kleurveeg"
+          add_led_interval: 200ms
+      - addressable_scan:
+          name: "Scanner"
+          move_interval: 120ms
+          scan_width: 2
+      - addressable_twinkle:
+          name: "Twinkel"
+          twinkle_probability: 8%
+          progress_interval: 20ms
+      - addressable_random_twinkle:
+          name: "Kleurtwinkel"
+          twinkle_probability: 8%
+          progress_interval: 40ms
+      - addressable_fireworks:
+          name: "Vuurwerk"
+          update_interval: 40ms
+          spark_probability: 15%
+          use_random_color: true
+          fade_out_rate: 100
+      - addressable_flicker:
+          name: "Haardvuur"
+          update_interval: 40ms
+          intensity: 10%
+      - hue_gradient:
+          name: "Hue: Amber Bloom"
+          scene: amber_bloom
+      - hue_gradient:
+          name: "Hue: Artic Aurora"
+          scene: artic_aurora
+      - hue_gradient:
+          name: "Hue: Autumn Gold"
+          scene: autumn_gold
+      - hue_gradient:
+          name: "Hue: Beginnings"
+          scene: beginnings
+      - hue_gradient:
+          name: "Hue: Blood Moon"
+          scene: blood moon
+      - hue_gradient:
+          name: "Hue: Blossom"
+          scene: blossom
+      - hue_gradient:
+          name: "Hue: Blue Lagoon"
+          scene: blue_lagoon
+      - hue_gradient:
+          name: "Hue: Blue Planet"
+          scene: blue_planet
+      - hue_gradient:
+          name: "Hue: Cancun"
+          scene: cancun
+      - hue_gradient:
+          name: "Hue: Chinatown"
+          scene: chinatown
+      - hue_gradient:
+          name: "Hue: City Of Love"
+          scene: city_of_love
+      - hue_gradient:
+          name: "Hue: Colour Burst"
+          scene: colour_burst
+      - hue_gradient:
+          name: "Hue: Crocus"
+          scene: crocus
+      - hue_gradient:
+          name: "Hue: Crystalline"
+          scene: crystalline
+      - hue_gradient:
+          name: "Hue: Disturbia"
+          scene: disturbia
+      - hue_gradient:
+          name: "Hue: Emerald Flutter"
+          scene: emerald_flutter
+      - hue_gradient:
+          name: "Hue: Emerald Isle"
+          scene: emerald_isle
+      - hue_gradient:
+          name: "Hue: Fairfax"
+          scene: fairfax
+      - hue_gradient:
+          name: "Hue: Festive Fun"
+          scene: festive_fun
+      - hue_gradient:
+          name: "Hue: First Light"
+          scene: first_light
+      - hue_gradient:
+          name: "Hue: Forest Adventure"
+          scene: forest_adventure
+      - hue_gradient:
+          name: "Hue: Frosty Dawn"
+          scene: frosty_dawn
+      - hue_gradient:
+          name: "Hue: Galaxy"
+          scene: galaxy
+      - hue_gradient:
+          name: "Hue: Glitz And Glam"
+          scene: glitz_and_glam
+      - hue_gradient:
+          name: "Hue: Golden Pond"
+          scene: golden_pond
+      - hue_gradient:
+          name: "Hue: Golden Star"
+          scene: golden_star
+      - hue_gradient:
+          name: "Hue: Hal"
+          scene: hal
+      - hue_gradient:
+          name: "Hue: Honolulu"
+          scene: honolulu
+      - hue_gradient:
+          name: "Hue: Horizon"
+          scene: horizon
+      - hue_gradient:
+          name: "Hue: Ibiza"
+          scene: ibiza
+      - hue_gradient:
+          name: "Hue: Lake Mist"
+          scene: lake_mist
+      - hue_gradient:
+          name: "Hue: Lake Placid"
+          scene: lake_placid
+      - hue_gradient:
+          name: "Hue: Lily"
+          scene: lily
+      - hue_gradient:
+          name: "Hue: Lovebirds"
+          scene: lovebirds
+      - hue_gradient:
+          name: "Hue: Magneto"
+          scene: magneto
+      - hue_gradient:
+          name: "Hue: Memento"
+          scene: memento
+      - hue_gradient:
+          name: "Hue: Miami"
+          scene: miami
+      - hue_gradient:
+          name: "Hue: Midsummer Sun"
+          scene: midsummer_sun
+      - hue_gradient:
+          name: "Hue: Midwinter"
+          scene: midwinter
+      - hue_gradient:
+          name: "Hue: Moonlight"
+          scene: moonlight
+      - hue_gradient:
+          name: "Hue: Motown"
+          scene: motown
+      - hue_gradient:
+          name: "Hue: Mountain Breeze"
+          scene: mountain_breeze
+      - hue_gradient:
+          name: "Hue: Narcissa"
+          scene: narcissa
+      - hue_gradient:
+          name: "Hue: Nebula"
+          scene: nebula
+      - hue_gradient:
+          name: "Hue: Ocean Dawn"
+          scene: ocean_dawn
+      - hue_gradient:
+          name: "Hue: Orange Fields"
+          scene: orange_fields
+      - hue_gradient:
+          name: "Hue: Osaka"
+          scene: osaka
+      - hue_gradient:
+          name: "Hue: Painted Sky"
+          scene: painted_sky
+      - hue_gradient:
+          name: "Hue: Palm Beach"
+          scene: palm_beach
+      - hue_gradient:
+          name: "Hue: Precious"
+          scene: precious
+      - hue_gradient:
+          name: "Hue: Promise"
+          scene: promise
+      - hue_gradient:
+          name: "Hue: Resplendent"
+          scene: resplendent
+      - hue_gradient:
+          name: "Hue: Rio"
+          scene: rio
+      - hue_gradient:
+          name: "Hue: Rosy Sparkle"
+          scene: rosy_sparkle
+      - hue_gradient:
+          name: "Hue: Ruby Romance"
+          scene: ruby_romance
+      - hue_gradient:
+          name: "Hue: Runy Glow"
+          scene: runy_glow
+      - hue_gradient:
+          name: "Hue: Savanna Sunset"
+          scene: savanna_sunset
+      - hue_gradient:
+          name: "Hue: Scarlet Dream"
+          scene: scarlet_dream
+      - hue_gradient:
+          name: "Hue: Silent Night"
+          scene: silent_night
+      - hue_gradient:
+          name: "Hue: Smitten"
+          scene: smitten
+      - hue_gradient:
+          name: "Hue: Soho"
+          scene: soho
+      - hue_gradient:
+          name: "Hue: Spring Blossom"
+          scene: spring_blossom
+      - hue_gradient:
+          name: "Hue: Spring Lake"
+          scene: spring_lake
+      - hue_gradient:
+          name: "Hue: Starlight"
+          scene: starlight
+      - hue_gradient:
+          name: "Hue: Sunday Morning"
+          scene: sunday_morning
+      - hue_gradient:
+          name: "Hue: Sundown"
+          scene: sundown
+      - hue_gradient:
+          name: "Hue: Sunflare"
+          scene: sunflare
+      - hue_gradient:
+          name: "Hue: Tokyo"
+          scene: tokyo
+      - hue_gradient:
+          name: "Hue: Tropical Twilight"
+          scene: tropical_twilight
+      - hue_gradient:
+          name: "Hue: Tyrell"
+          scene: tyrell
+      - hue_gradient:
+          name: "Hue: Under The Tree"
+          scene: under_the_tree
+      - hue_gradient:
+          name: "Hue: Valley Dawn"
+          scene: valley_dawn
+      - hue_gradient:
+          name: "Hue: Vapor Wave"
+          scene: vapor_wave
+      - hue_gradient:
+          name: "Hue: Winter Beauty"
+          scene: winter_beauty
+      - hue_gradient:
+          name: "Hue: Winter Mountain"
+          scene: winter_mountain
+  - platform: hue_digital_strip
+    id: kk_bottom
+    name: "Keukenkast Bottom"
+    power_animation: wipe
+    power_animation_length: 1s
+    initial_state:
+      color_mode: color_temperature
+      color_temperature: 366 mireds
+      brightness: 100%
+    pin: GPIO2
+    profile: hue-omniglow
+    num_segments: 9          # 112.5 cm
+    gamma_correct: 1.0
+    rmt_symbols: 128
+    default_transition_length: 400ms
+    effects:
+      - pulse:
+          name: "Ademen"
+          transition_length: 2s
+          update_interval: 2s
+          min_brightness: 20%
+          max_brightness: 100%
+      - pulse:
+          name: "Snel pulseren"
+          transition_length: 0.5s
+          update_interval: 0.5s
+      - strobe:
+          name: "Stroboscoop"
+      - flicker:
+          name: "Kaars"
+          alpha: 94%
+          intensity: 8%
+      - random:
+          name: "Willekeurige kleuren"
+          transition_length: 5s
+          update_interval: 7s
+      - addressable_rainbow:
+          name: "Regenboog"
+          speed: 10
+          width: 20
+      - addressable_color_wipe:
+          name: "Kleurveeg"
+          add_led_interval: 200ms
+      - addressable_scan:
+          name: "Scanner"
+          move_interval: 120ms
+          scan_width: 2
+      - addressable_twinkle:
+          name: "Twinkel"
+          twinkle_probability: 8%
+          progress_interval: 20ms
+      - addressable_random_twinkle:
+          name: "Kleurtwinkel"
+          twinkle_probability: 8%
+          progress_interval: 40ms
+      - addressable_fireworks:
+          name: "Vuurwerk"
+          update_interval: 40ms
+          spark_probability: 15%
+          use_random_color: true
+          fade_out_rate: 100
+      - addressable_flicker:
+          name: "Haardvuur"
+          update_interval: 40ms
+          intensity: 10%
+      - hue_gradient:
+          name: "Hue: Amber Bloom"
+          scene: amber_bloom
+      - hue_gradient:
+          name: "Hue: Artic Aurora"
+          scene: artic_aurora
+      - hue_gradient:
+          name: "Hue: Autumn Gold"
+          scene: autumn_gold
+      - hue_gradient:
+          name: "Hue: Beginnings"
+          scene: beginnings
+      - hue_gradient:
+          name: "Hue: Blood Moon"
+          scene: blood moon
+      - hue_gradient:
+          name: "Hue: Blossom"
+          scene: blossom
+      - hue_gradient:
+          name: "Hue: Blue Lagoon"
+          scene: blue_lagoon
+      - hue_gradient:
+          name: "Hue: Blue Planet"
+          scene: blue_planet
+      - hue_gradient:
+          name: "Hue: Cancun"
+          scene: cancun
+      - hue_gradient:
+          name: "Hue: Chinatown"
+          scene: chinatown
+      - hue_gradient:
+          name: "Hue: City Of Love"
+          scene: city_of_love
+      - hue_gradient:
+          name: "Hue: Colour Burst"
+          scene: colour_burst
+      - hue_gradient:
+          name: "Hue: Crocus"
+          scene: crocus
+      - hue_gradient:
+          name: "Hue: Crystalline"
+          scene: crystalline
+      - hue_gradient:
+          name: "Hue: Disturbia"
+          scene: disturbia
+      - hue_gradient:
+          name: "Hue: Emerald Flutter"
+          scene: emerald_flutter
+      - hue_gradient:
+          name: "Hue: Emerald Isle"
+          scene: emerald_isle
+      - hue_gradient:
+          name: "Hue: Fairfax"
+          scene: fairfax
+      - hue_gradient:
+          name: "Hue: Festive Fun"
+          scene: festive_fun
+      - hue_gradient:
+          name: "Hue: First Light"
+          scene: first_light
+      - hue_gradient:
+          name: "Hue: Forest Adventure"
+          scene: forest_adventure
+      - hue_gradient:
+          name: "Hue: Frosty Dawn"
+          scene: frosty_dawn
+      - hue_gradient:
+          name: "Hue: Galaxy"
+          scene: galaxy
+      - hue_gradient:
+          name: "Hue: Glitz And Glam"
+          scene: glitz_and_glam
+      - hue_gradient:
+          name: "Hue: Golden Pond"
+          scene: golden_pond
+      - hue_gradient:
+          name: "Hue: Golden Star"
+          scene: golden_star
+      - hue_gradient:
+          name: "Hue: Hal"
+          scene: hal
+      - hue_gradient:
+          name: "Hue: Honolulu"
+          scene: honolulu
+      - hue_gradient:
+          name: "Hue: Horizon"
+          scene: horizon
+      - hue_gradient:
+          name: "Hue: Ibiza"
+          scene: ibiza
+      - hue_gradient:
+          name: "Hue: Lake Mist"
+          scene: lake_mist
+      - hue_gradient:
+          name: "Hue: Lake Placid"
+          scene: lake_placid
+      - hue_gradient:
+          name: "Hue: Lily"
+          scene: lily
+      - hue_gradient:
+          name: "Hue: Lovebirds"
+          scene: lovebirds
+      - hue_gradient:
+          name: "Hue: Magneto"
+          scene: magneto
+      - hue_gradient:
+          name: "Hue: Memento"
+          scene: memento
+      - hue_gradient:
+          name: "Hue: Miami"
+          scene: miami
+      - hue_gradient:
+          name: "Hue: Midsummer Sun"
+          scene: midsummer_sun
+      - hue_gradient:
+          name: "Hue: Midwinter"
+          scene: midwinter
+      - hue_gradient:
+          name: "Hue: Moonlight"
+          scene: moonlight
+      - hue_gradient:
+          name: "Hue: Motown"
+          scene: motown
+      - hue_gradient:
+          name: "Hue: Mountain Breeze"
+          scene: mountain_breeze
+      - hue_gradient:
+          name: "Hue: Narcissa"
+          scene: narcissa
+      - hue_gradient:
+          name: "Hue: Nebula"
+          scene: nebula
+      - hue_gradient:
+          name: "Hue: Ocean Dawn"
+          scene: ocean_dawn
+      - hue_gradient:
+          name: "Hue: Orange Fields"
+          scene: orange_fields
+      - hue_gradient:
+          name: "Hue: Osaka"
+          scene: osaka
+      - hue_gradient:
+          name: "Hue: Painted Sky"
+          scene: painted_sky
+      - hue_gradient:
+          name: "Hue: Palm Beach"
+          scene: palm_beach
+      - hue_gradient:
+          name: "Hue: Precious"
+          scene: precious
+      - hue_gradient:
+          name: "Hue: Promise"
+          scene: promise
+      - hue_gradient:
+          name: "Hue: Resplendent"
+          scene: resplendent
+      - hue_gradient:
+          name: "Hue: Rio"
+          scene: rio
+      - hue_gradient:
+          name: "Hue: Rosy Sparkle"
+          scene: rosy_sparkle
+      - hue_gradient:
+          name: "Hue: Ruby Romance"
+          scene: ruby_romance
+      - hue_gradient:
+          name: "Hue: Runy Glow"
+          scene: runy_glow
+      - hue_gradient:
+          name: "Hue: Savanna Sunset"
+          scene: savanna_sunset
+      - hue_gradient:
+          name: "Hue: Scarlet Dream"
+          scene: scarlet_dream
+      - hue_gradient:
+          name: "Hue: Silent Night"
+          scene: silent_night
+      - hue_gradient:
+          name: "Hue: Smitten"
+          scene: smitten
+      - hue_gradient:
+          name: "Hue: Soho"
+          scene: soho
+      - hue_gradient:
+          name: "Hue: Spring Blossom"
+          scene: spring_blossom
+      - hue_gradient:
+          name: "Hue: Spring Lake"
+          scene: spring_lake
+      - hue_gradient:
+          name: "Hue: Starlight"
+          scene: starlight
+      - hue_gradient:
+          name: "Hue: Sunday Morning"
+          scene: sunday_morning
+      - hue_gradient:
+          name: "Hue: Sundown"
+          scene: sundown
+      - hue_gradient:
+          name: "Hue: Sunflare"
+          scene: sunflare
+      - hue_gradient:
+          name: "Hue: Tokyo"
+          scene: tokyo
+      - hue_gradient:
+          name: "Hue: Tropical Twilight"
+          scene: tropical_twilight
+      - hue_gradient:
+          name: "Hue: Tyrell"
+          scene: tyrell
+      - hue_gradient:
+          name: "Hue: Under The Tree"
+          scene: under_the_tree
+      - hue_gradient:
+          name: "Hue: Valley Dawn"
+          scene: valley_dawn
+      - hue_gradient:
+          name: "Hue: Vapor Wave"
+          scene: vapor_wave
+      - hue_gradient:
+          name: "Hue: Winter Beauty"
+          scene: winter_beauty
+      - hue_gradient:
+          name: "Hue: Winter Mountain"
+          scene: winter_mountain
+  - platform: hue_digital_strip
+    id: kk_top
+    name: "Keukenkast Top"
+    power_animation: wipe
+    power_animation_length: 1s
+    initial_state:
+      color_mode: color_temperature
+      color_temperature: 366 mireds
+      brightness: 100%
+    pin: GPIO16
+    profile: hue-omniglow
+    num_segments: 19         # 237.5 cm
+    gamma_correct: 1.0
+    rmt_symbols: 128
+    default_transition_length: 400ms
+    effects:
+      - pulse:
+          name: "Ademen"
+          transition_length: 2s
+          update_interval: 2s
+          min_brightness: 20%
+          max_brightness: 100%
+      - pulse:
+          name: "Snel pulseren"
+          transition_length: 0.5s
+          update_interval: 0.5s
+      - strobe:
+          name: "Stroboscoop"
+      - flicker:
+          name: "Kaars"
+          alpha: 94%
+          intensity: 8%
+      - random:
+          name: "Willekeurige kleuren"
+          transition_length: 5s
+          update_interval: 7s
+      - addressable_rainbow:
+          name: "Regenboog"
+          speed: 10
+          width: 20
+      - addressable_color_wipe:
+          name: "Kleurveeg"
+          add_led_interval: 200ms
+      - addressable_scan:
+          name: "Scanner"
+          move_interval: 120ms
+          scan_width: 2
+      - addressable_twinkle:
+          name: "Twinkel"
+          twinkle_probability: 8%
+          progress_interval: 20ms
+      - addressable_random_twinkle:
+          name: "Kleurtwinkel"
+          twinkle_probability: 8%
+          progress_interval: 40ms
+      - addressable_fireworks:
+          name: "Vuurwerk"
+          update_interval: 40ms
+          spark_probability: 15%
+          use_random_color: true
+          fade_out_rate: 100
+      - addressable_flicker:
+          name: "Haardvuur"
+          update_interval: 40ms
+          intensity: 10%
+      - hue_gradient:
+          name: "Hue: Amber Bloom"
+          scene: amber_bloom
+      - hue_gradient:
+          name: "Hue: Artic Aurora"
+          scene: artic_aurora
+      - hue_gradient:
+          name: "Hue: Autumn Gold"
+          scene: autumn_gold
+      - hue_gradient:
+          name: "Hue: Beginnings"
+          scene: beginnings
+      - hue_gradient:
+          name: "Hue: Blood Moon"
+          scene: blood moon
+      - hue_gradient:
+          name: "Hue: Blossom"
+          scene: blossom
+      - hue_gradient:
+          name: "Hue: Blue Lagoon"
+          scene: blue_lagoon
+      - hue_gradient:
+          name: "Hue: Blue Planet"
+          scene: blue_planet
+      - hue_gradient:
+          name: "Hue: Cancun"
+          scene: cancun
+      - hue_gradient:
+          name: "Hue: Chinatown"
+          scene: chinatown
+      - hue_gradient:
+          name: "Hue: City Of Love"
+          scene: city_of_love
+      - hue_gradient:
+          name: "Hue: Colour Burst"
+          scene: colour_burst
+      - hue_gradient:
+          name: "Hue: Crocus"
+          scene: crocus
+      - hue_gradient:
+          name: "Hue: Crystalline"
+          scene: crystalline
+      - hue_gradient:
+          name: "Hue: Disturbia"
+          scene: disturbia
+      - hue_gradient:
+          name: "Hue: Emerald Flutter"
+          scene: emerald_flutter
+      - hue_gradient:
+          name: "Hue: Emerald Isle"
+          scene: emerald_isle
+      - hue_gradient:
+          name: "Hue: Fairfax"
+          scene: fairfax
+      - hue_gradient:
+          name: "Hue: Festive Fun"
+          scene: festive_fun
+      - hue_gradient:
+          name: "Hue: First Light"
+          scene: first_light
+      - hue_gradient:
+          name: "Hue: Forest Adventure"
+          scene: forest_adventure
+      - hue_gradient:
+          name: "Hue: Frosty Dawn"
+          scene: frosty_dawn
+      - hue_gradient:
+          name: "Hue: Galaxy"
+          scene: galaxy
+      - hue_gradient:
+          name: "Hue: Glitz And Glam"
+          scene: glitz_and_glam
+      - hue_gradient:
+          name: "Hue: Golden Pond"
+          scene: golden_pond
+      - hue_gradient:
+          name: "Hue: Golden Star"
+          scene: golden_star
+      - hue_gradient:
+          name: "Hue: Hal"
+          scene: hal
+      - hue_gradient:
+          name: "Hue: Honolulu"
+          scene: honolulu
+      - hue_gradient:
+          name: "Hue: Horizon"
+          scene: horizon
+      - hue_gradient:
+          name: "Hue: Ibiza"
+          scene: ibiza
+      - hue_gradient:
+          name: "Hue: Lake Mist"
+          scene: lake_mist
+      - hue_gradient:
+          name: "Hue: Lake Placid"
+          scene: lake_placid
+      - hue_gradient:
+          name: "Hue: Lily"
+          scene: lily
+      - hue_gradient:
+          name: "Hue: Lovebirds"
+          scene: lovebirds
+      - hue_gradient:
+          name: "Hue: Magneto"
+          scene: magneto
+      - hue_gradient:
+          name: "Hue: Memento"
+          scene: memento
+      - hue_gradient:
+          name: "Hue: Miami"
+          scene: miami
+      - hue_gradient:
+          name: "Hue: Midsummer Sun"
+          scene: midsummer_sun
+      - hue_gradient:
+          name: "Hue: Midwinter"
+          scene: midwinter
+      - hue_gradient:
+          name: "Hue: Moonlight"
+          scene: moonlight
+      - hue_gradient:
+          name: "Hue: Motown"
+          scene: motown
+      - hue_gradient:
+          name: "Hue: Mountain Breeze"
+          scene: mountain_breeze
+      - hue_gradient:
+          name: "Hue: Narcissa"
+          scene: narcissa
+      - hue_gradient:
+          name: "Hue: Nebula"
+          scene: nebula
+      - hue_gradient:
+          name: "Hue: Ocean Dawn"
+          scene: ocean_dawn
+      - hue_gradient:
+          name: "Hue: Orange Fields"
+          scene: orange_fields
+      - hue_gradient:
+          name: "Hue: Osaka"
+          scene: osaka
+      - hue_gradient:
+          name: "Hue: Painted Sky"
+          scene: painted_sky
+      - hue_gradient:
+          name: "Hue: Palm Beach"
+          scene: palm_beach
+      - hue_gradient:
+          name: "Hue: Precious"
+          scene: precious
+      - hue_gradient:
+          name: "Hue: Promise"
+          scene: promise
+      - hue_gradient:
+          name: "Hue: Resplendent"
+          scene: resplendent
+      - hue_gradient:
+          name: "Hue: Rio"
+          scene: rio
+      - hue_gradient:
+          name: "Hue: Rosy Sparkle"
+          scene: rosy_sparkle
+      - hue_gradient:
+          name: "Hue: Ruby Romance"
+          scene: ruby_romance
+      - hue_gradient:
+          name: "Hue: Runy Glow"
+          scene: runy_glow
+      - hue_gradient:
+          name: "Hue: Savanna Sunset"
+          scene: savanna_sunset
+      - hue_gradient:
+          name: "Hue: Scarlet Dream"
+          scene: scarlet_dream
+      - hue_gradient:
+          name: "Hue: Silent Night"
+          scene: silent_night
+      - hue_gradient:
+          name: "Hue: Smitten"
+          scene: smitten
+      - hue_gradient:
+          name: "Hue: Soho"
+          scene: soho
+      - hue_gradient:
+          name: "Hue: Spring Blossom"
+          scene: spring_blossom
+      - hue_gradient:
+          name: "Hue: Spring Lake"
+          scene: spring_lake
+      - hue_gradient:
+          name: "Hue: Starlight"
+          scene: starlight
+      - hue_gradient:
+          name: "Hue: Sunday Morning"
+          scene: sunday_morning
+      - hue_gradient:
+          name: "Hue: Sundown"
+          scene: sundown
+      - hue_gradient:
+          name: "Hue: Sunflare"
+          scene: sunflare
+      - hue_gradient:
+          name: "Hue: Tokyo"
+          scene: tokyo
+      - hue_gradient:
+          name: "Hue: Tropical Twilight"
+          scene: tropical_twilight
+      - hue_gradient:
+          name: "Hue: Tyrell"
+          scene: tyrell
+      - hue_gradient:
+          name: "Hue: Under The Tree"
+          scene: under_the_tree
+      - hue_gradient:
+          name: "Hue: Valley Dawn"
+          scene: valley_dawn
+      - hue_gradient:
+          name: "Hue: Vapor Wave"
+          scene: vapor_wave
+      - hue_gradient:
+          name: "Hue: Winter Beauty"
+          scene: winter_beauty
+      - hue_gradient:
+          name: "Hue: Winter Mountain"
+          scene: winter_mountain
+
+  # Group: all four strips as one light, with the owner's balance (2026-12-10: 2000 K,
+  # Top 69, Mid Top 23, Mid 36, Bottom 94 of 255 -> relative to Bottom). Switches on
+  # top-to-bottom, off bottom-to-top.
+  - platform: hue_strip_group
+    id: keukenkast
+    name: "Keukenkast"
+    members:
+      - id: kk_top
+        balance: 73%
+      - id: kk_mid_top
+        balance: 24%
+      - id: kk_mid
+        balance: 38%
+      - id: kk_bottom
+        balance: 100%
+    stagger: 150ms
+    default_transition_length: 800ms
+    initial_state:                 # = preset "Balans" (Bottom 94/255)
+      color_mode: color_temperature
+      color_temperature: 500 mireds
+      brightness: 37%
+    effects:
+      - pulse:
+          name: "Ademen"
+          transition_length: 2s
+          update_interval: 2s
+          min_brightness: 20%
+          max_brightness: 100%
+      - flicker:
+          name: "Kaars"
+          alpha: 94%
+          intensity: 8%
+
+# Presets for the whole group (Hue-like scene values; "Balans" = owner's balance)
+select:
+  - platform: template
+    id: keukenkast_preset
+    name: "Keukenkast preset"
+    optimistic: true
+    options:
+      - "Balans"
+      - "Hue standaard"
+      - "Helder"
+      - "Lezen"
+      - "Ontspannen"
+      - "Gedimd"
+      - "Nachtlicht"
+    initial_option: "Balans"
+    set_action:                    # only on a user choice (not at boot)
+      then:
+        - lambda: |-
+            // mired, brightness per preset (Hue: Relax 447/56 %, Read 346/100 %,
+            // Concentrate 233/100 %, Dimmed 366/30 %, Nightlight 500/1 %)
+            static const float MIRED[] = {500, 366, 233, 346, 447, 366, 500};
+            static const float BRI[] = {0.37f, 1.0f, 1.0f, 1.0f, 0.56f, 0.30f, 0.02f};
+            static const char *const NAMES[] = {"Balans", "Hue standaard", "Helder", "Lezen",
+                                                "Ontspannen", "Gedimd", "Nachtlicht"};
+            int i = -1;
+            for (int k = 0; k < 7; k++) if (x == NAMES[k]) i = k;
+            if (i < 0) return;
+            auto call = id(keukenkast).turn_on();
+            call.set_color_mode(ColorMode::COLOR_TEMPERATURE);
+            call.set_color_temperature(MIRED[i]);
+            call.set_brightness(BRI[i]);
+            call.set_transition_length(1000);
+            call.perform();

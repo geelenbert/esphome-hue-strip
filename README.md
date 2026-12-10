@@ -70,6 +70,46 @@ light:
 pinned component gives a reproducible build. With `@main` and the default cache, ESPHome
 may keep building an older version.
 
+## Group light, presets, power animation
+
+- **`power_animation: wipe`** (on a strip): on switch-on, the segments light up one after
+  another from the controller end; on switch-off they go dark from the far end back.
+  Length: `power_animation_length` (default 1 s). Keep `default_transition_length` at or
+  below it.
+- **Hue default colour:** use `initial_state` (2700 K = 366 mireds, 100 %) to start like a
+  Hue light when no state is restored.
+- **`hue_strip_group`** (a separate component in this repo) is one light that drives
+  several strips:
+  - Every change (on/off, brightness, colour, colour temperature) goes to all members.
+  - Each member has a `balance`: its relative brightness at full group brightness.
+  - `stagger` switches the members on first-to-last and off last-to-first.
+  - Presets can be a template `select` whose `set_action` sets the group. Do not use
+    `on_value`: it would also run at boot.
+
+```yaml
+external_components:
+  - source: github://geelenbert/esphome-hue-strip@<commit>
+    components: [hue_digital_strip, hue_strip_group]
+light:
+  - platform: hue_digital_strip
+    id: top
+    name: "Top"
+    pin: GPIO16
+    profile: hue-omniglow
+    num_segments: 9
+    gamma_correct: 1.0
+    power_animation: wipe
+    initial_state: {color_mode: color_temperature, color_temperature: 366 mireds, brightness: 100%}
+  # ... more strips ...
+  - platform: hue_strip_group
+    name: "All strips"
+    members:
+      - {id: top, balance: 73%}
+      - {id: bottom, balance: 100%}
+    stagger: 150ms
+    default_transition_length: 800ms
+```
+
 ## Hardware notes
 
 - **DATA:** 5 V logic, non-inverted (idle low), common ground. Never drive DATA together
