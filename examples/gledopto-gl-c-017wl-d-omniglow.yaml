@@ -69,6 +69,12 @@ light:
       - addressable_color_wipe:
       - addressable_twinkle:
       - addressable_fireworks:
+      - hue_gradient:
+          name: "Hue: Blossom"
+          scene: blossom
+      - hue_gradient:
+          name: "Hue: Tokyo"
+          scene: tokyo
     pin: GPIO16
     profile: hue-omniglow
     num_segments: 9          # 112.5 cm

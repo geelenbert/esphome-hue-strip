@@ -27,3 +27,12 @@ Component commit 2877ca5 (AddressableLight). Sniffer on output 1 (9 segments):
 `addressable_rainbow` and `addressable_color_wipe` give 9 distinct, moving segment
 colours (power 8.5–13.7 W); with the effect stopped and a uniform red the frame is
 exactly `64848, 188, 0, 517, 0` on every segment (the exact 16-bit table path).
+
+## 2026-12-10 — Hue gradient scenes (`hue_gradient` effect)
+
+75 scenes per strip type, measured frames from genuine controllers (OmniGlow: S1/S8,
+Flux: F1), resampled to the configured segment count, dimmed per channel with the
+measured dimming curve. Sniffer on output 1 (9 segments, `blossom`): frames match the
+reference render within 1 count at 100 % and 50 %; the end units equal the genuine
+controller's 24-unit frame (unit 0 `0,15055,15628,0,19217`, far end
+`59664,14329,0,21609,0`).
